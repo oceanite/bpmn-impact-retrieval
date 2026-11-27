@@ -2,34 +2,43 @@
 {% block title %}Mapping · BPMN Impact Retrieval{% endblock %}
 {% block nav_map %}active{% endblock %}
 {% block content %}
+<div class="hero">
+  <h1>Find the code a <em>BPMN change</em> touches</h1>
+  <p>Pick a scenario or upload two BPMN versions. Changes are detected, turned into a query and ranked against the codebase.</p>
+</div>
+
 <section>
-  <h2>1. Choose BPMN versions</h2>
-  <form method="post" enctype="multipart/form-data">
-    <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end">
+  <h2><span class="step">1</span> Choose BPMN versions</h2>
+  <form method="post" enctype="multipart/form-data" data-loading="Detecting changes & ranking code…">
+    <div class="grid">
       <label>Scenario
         <select name="scenario">
           <option value="">(upload instead)</option>
           {% for s in scenarios %}<option {% if s == selected.scenario %}selected{% endif %}>{{ s }}</option>{% endfor %}
         </select>
       </label>
+      <label>Method
+        <div class="segmented" role="radiogroup">
+          {% for m in methods %}
+          <label><input type="radio" name="method" value="{{ m }}" {% if m == selected.method or (loop.first and selected.method not in methods) %}checked{% endif %}><span>{{ m }}</span></label>
+          {% endfor %}
+        </div>
+      </label>
+    </div>
+    <div class="grid" style="margin-top:14px">
       <label>Old BPMN <input type="file" name="old_file" accept=".bpmn,.xml"><small>Max {{ upload_limits.max_bpmn_mb }} MB</small></label>
       <label>New BPMN <input type="file" name="new_file" accept=".bpmn,.xml"><small>Max {{ upload_limits.max_bpmn_mb }} MB</small></label>
       <label>Source code ZIP (optional, default: Simple-ERP)
         <input type="file" name="code_zip" accept=".zip"><small>Max {{ upload_limits.max_zip_mb }} MB (compressed)</small></label>
-      <label>Method
-        <select name="method">
-          {% for m in methods %}<option {% if m == selected.method %}selected{% endif %}>{{ m }}</option>{% endfor %}
-        </select>
-      </label>
-      <button type="submit">Find impacted code</button>
     </div>
-    {% if report %}
-      <p>
-        <button type="submit" formaction="/download/csv">Download Report (CSV)</button>
-        <button type="submit" formaction="/download/json">Download Report (JSON)</button>
-      </p>
-      {% endif %}
     {% with show_top_k=True %}{% include "_settings.html" %}{% endwith %}
+    <div class="actions">
+      <button type="submit">✨ Find impacted code</button>
+      {% if report %}
+        <button type="submit" class="ghost" formaction="/download/csv">⬇ CSV</button>
+        <button type="submit" class="ghost" formaction="/download/json">⬇ JSON</button>
+      {% endif %}
+    </div>
   </form>
   {% if error %}<p class="error">{{ error }}</p>{% endif %}
 </section>
@@ -37,17 +46,17 @@
 {% if report %}
 <section>
   <style>
-  tr.chg-added    { background: rgba(46,125,50,.12); }
-  tr.chg-removed  { background: rgba(198,40,40,.12); }
-  tr.chg-modified { background: rgba(249,168,37,.15); }
-  tr.chg-added td:first-child    { border-left: 4px solid #2e7d32; }
-  tr.chg-removed td:first-child  { border-left: 4px solid #c62828; }
-  tr.chg-modified td:first-child { border-left: 4px solid #f9a825; }
+  tr.chg-added td    { background: var(--row-added); }
+  tr.chg-removed td  { background: var(--row-removed); }
+  tr.chg-modified td { background: var(--row-modified); }
+  tr.chg-added td:first-child    { border-left: 4px solid var(--bar-added); }
+  tr.chg-removed td:first-child  { border-left: 4px solid var(--bar-removed); }
+  tr.chg-modified td:first-child { border-left: 4px solid var(--bar-modified); }
 </style>
 {% macro change_row(c) %}
 <tr class="chg-{{ c.change_type.value }}">
   <td>{{ c.change_type.value }}</td>
-  <td><code>{{ c.element_id }}</code></td>
+  <td><code class="copy" title="Click to copy">{{ c.element_id }}</code></td>
   <td>{{ c.element.type }}</td>
   <td>{{ c.element.name }}</td>
   <td>{% for f in c.fields %}<span class="tag">{{ f.field }}: {{ f.old }} → {{ f.new }}</span>{% endfor %}</td>
@@ -55,44 +64,60 @@
 {% endmacro %}
 {% macro change_head() %}<tr><th>Change</th><th>Element</th><th>Type</th><th>Name</th><th>Changed fields</th></tr>{% endmacro %}
 
-<h2>2. Detected changes ({{ report.changes|length }})</h2>
+<h2><span class="step">2</span> Detected changes <span class="sub">{{ report.changes|length }} total</span></h2>
+<div class="chips">
+  {% for t in ['added', 'removed', 'modified'] %}
+  {% set n = report.changes|selectattr('change_type.value', 'equalto', t)|list|length %}
+  <button type="button" class="chip {{ t }}" data-toggle-rows="chg-{{ t }}" title="Show / hide {{ t }}"><span class="dot"></span>{{ n }} {{ t }}</button>
+  {% endfor %}
+</div>
 {% for g in group_changes(report.changes) %}
 <h3>{{ g.title }} ({{ g.shown|length + g.hidden|length }})</h3>
 {% if g.shown %}
-<div class="table-wrap"><table>
+<div class="table-wrap"><table class="sortable">
   {{ change_head() }}
   {% for c in g.shown %}{{ change_row(c) }}{% endfor %}
 </table></div>
 {% endif %}
 {% if g.hidden %}
 <details><summary>{{ g.hidden|length }} unnamed sequence flow(s), hidden</summary>
-  <div class="table-wrap"><table>
+  <div class="table-wrap"><table class="sortable">
     {{ change_head() }}
     {% for c in g.hidden %}{{ change_row(c) }}{% endfor %}
   </table></div>
 </details>
 {% endif %}
-{% else %}<p>No changes detected.</p>{% endfor %}
+{% else %}<p class="empty">No changes detected.</p>{% endfor %}
   <details><summary>Query sent to retrieval ({{ report.query.parts|length }} parts)</summary>
-    {% for p in report.query.parts %}<span class="tag">{{ p.text }} · {{ p.role }} ×{{ p.weight }}</span>{% endfor %}
+    <div>{% for p in report.query.parts %}<span class="tag">{{ p.text }} · {{ p.role }} ×{{ p.weight }}</span>{% endfor %}</div>
   </details>
 </section>
 
 <section>
-  <h2>3. Ranked impact ({{ report.method }}, top {{ report.results|length }}, {{ '%.1f'|format(report.latency_ms) }} ms)</h2>
-  <p>Target codebase: <strong>{{ report.params.corpus }}</strong> · {{ report.params.documents }} documents indexed</p>
-  <div class="table-wrap"><table>
+  <h2><span class="step">3</span> Ranked impact
+    <span class="sub">{{ report.method|upper }} · top {{ report.results|length }} · {{ '%.1f'|format(report.latency_ms) }} ms</span></h2>
+  <div class="chips">
+    <span class="chip">📦 {{ report.params.corpus }}</span>
+    <span class="chip">📄 {{ report.params.documents }} documents indexed</span>
+    <span class="chip">👁 <span id="res-count">{{ report.results|length }}</span> shown</span>
+  </div>
+  <div class="toolbar">
+    <div class="search"><input type="search" placeholder="Filter by file, function or term…" data-filter="#results" data-count="#res-count"></div>
+  </div>
+  {% set max_score = (report.results|map(attribute='score')|max) if report.results else 0 %}
+  <div class="table-wrap"><table class="sortable" id="results">
     <tr><th>#</th><th>Score</th><th>File</th><th>Function</th><th>Kind</th><th>Evidence (term @ field)</th></tr>
     {% for r in report.results %}
     <tr>
-      <td class="num">{{ r.rank }}</td>
-      <td class="num">{{ '%.3f'|format(r.score) }}</td>
-      <td><code>{{ r.document.path }}</code></td>
+      <td class="num"><span class="rank">{{ r.rank }}</span></td>
+      <td class="num score">{{ '%.3f'|format(r.score) }}
+        <div class="track"><div class="fill" data-w="{{ (100 * r.score / max_score)|round(1) if max_score > 0 else 0 }}"></div></div></td>
+      <td><code class="copy" title="Click to copy">{{ r.document.path }}</code></td>
       <td><code>{{ r.document.function or '—' }}</code></td>
-      <td>{{ r.document.kind }}</td>
-      <td>{% for e in r.evidence[:6] %}<span class="tag">{{ e.term }} @ {{ e.field }}</span>{% endfor %}</td>
+      <td><span class="tag">{{ r.document.kind }}</span></td>
+      <td>{% for e in r.evidence[:6] %}<span class="tag">{{ e.term }} @ {{ e.field }}</span>{% endfor %}{% if r.evidence|length > 6 %}<span class="tag more">+{{ r.evidence|length - 6 }} more</span><span class="hidden-tags">{% for e in r.evidence[6:] %}<span class="tag">{{ e.term }} @ {{ e.field }}</span>{% endfor %}</span>{% endif %}</td>
     </tr>
-    {% else %}<tr><td colspan="6">No matching code.</td></tr>{% endfor %}
+    {% else %}<tr><td colspan="6" class="empty">No matching code.</td></tr>{% endfor %}
   </table></div>
 </section>
 {% endif %}

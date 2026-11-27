@@ -2,41 +2,65 @@
 {% block title %}Evaluation · BPMN Impact Retrieval{% endblock %}
 {% block nav_eval %}active{% endblock %}
 {% block content %}
+<div class="hero">
+  <h1>How well does each <em>method</em> do?</h1>
+  <p>Results are compared against the ground-truth answer key: precision, recall, F1, MRR, false-positive rate and latency at k.</p>
+</div>
+
 <section>
   <h2>Compare methods against the ground truth</h2>
-  <form method="get">
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end">
-      <label>k <input type="number" name="k" min="1" max="50" value="{{ k }}"></label>
+  <form method="get" data-loading="Evaluating all scenarios…">
+    <div class="grid">
+      <label>k
+        <span class="range-row">
+          <input type="range" min="1" max="50" value="{{ k }}" data-sync="k" aria-label="k slider">
+          <input type="number" name="k" min="1" max="50" value="{{ k }}">
+        </span>
+      </label>
       <label>Match level
-        <select name="level">
-          <option value="file" {% if level == 'file' %}selected{% endif %}>file</option>
-          <option value="function" {% if level == 'function' %}selected{% endif %}>function</option>
-        </select>
+        <div class="segmented">
+          {% for lv in ['file', 'function'] %}
+          <label><input type="radio" name="level" value="{{ lv }}" {% if level == lv %}checked{% endif %}><span>{{ lv }}</span></label>
+          {% endfor %}
+        </div>
       </label>
       <label>Scenarios
         <select name="split">
           {% for s in splits %}<option value="{{ s }}" {% if s == split %}selected{% endif %}>{{ s }}</option>{% endfor %}
         </select>
       </label>
-      <button type="submit">Evaluate</button>
+      <button type="submit">📊 Evaluate</button>
     </div>
     {% with show_top_k=False %}{% include "_settings.html" %}{% endwith %}
   </form>
 </section>
 
 <section>
-  <h2>Mean over {{ per_scenario|length }} scenarios ({{ split }}) at k = {{ k }} ({{ level }} level)</h2>
+  <h2>Mean over {{ per_scenario|length }} scenarios <span class="sub">{{ split }} · k = {{ k }} · {{ level }} level</span></h2>
   {% if split != 'dev' %}<p class="error">The test set (S07–S10) is frozen: look at it only for the final evaluation, never while tuning.</p>{% endif %}
   {% set best_f1 = summary|map(attribute='f1')|max %}
-  <div class="table-wrap"><table>
+  <div class="stats">
+    {% for row in summary %}
+    <div class="stat {% if row.f1 == best_f1 %}winner{% endif %}">
+      <div class="name"><span>{{ row.method }}</span>{% if row.f1 == best_f1 %}<span>♡ best F1</span>{% endif %}</div>
+      <div class="big">{{ '%.3f'|format(row.f1) }} <small>F1@{{ k }}</small></div>
+      <div class="bars">
+        {% for lbl, v in [('P', row.precision), ('R', row.recall), ('MRR', row.mrr)] %}
+        <div class="bar-row"><span>{{ lbl }}</span><div class="track"><div class="fill" data-w="{{ (v * 100)|round(1) }}"></div></div><span class="num">{{ '%.2f'|format(v) }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="table-wrap"><table class="sortable">
     <tr><th>Method</th><th>P@k</th><th>R@k</th><th>F1@k</th><th>MRR</th><th>FPR@k</th><th>Latency (ms)</th></tr>
     {% for row in summary %}
     <tr class="{% if row.f1 == best_f1 %}best{% endif %}">
       <td>{{ row.method }}</td>
-      <td class="num">{{ '%.3f'|format(row.precision) }}</td>
-      <td class="num">{{ '%.3f'|format(row.recall) }}</td>
-      <td class="num">{{ '%.3f'|format(row.f1) }}</td>
-      <td class="num">{{ '%.3f'|format(row.mrr) }}</td>
+      <td class="num"><span class="meter" style="--v:{{ row.precision }}">{{ '%.3f'|format(row.precision) }}<i></i></span></td>
+      <td class="num"><span class="meter" style="--v:{{ row.recall }}">{{ '%.3f'|format(row.recall) }}<i></i></span></td>
+      <td class="num"><span class="meter" style="--v:{{ row.f1 }}">{{ '%.3f'|format(row.f1) }}<i></i></span></td>
+      <td class="num"><span class="meter" style="--v:{{ row.mrr }}">{{ '%.3f'|format(row.mrr) }}<i></i></span></td>
       <td class="num">{{ '%.4f'|format(row.fpr) }}</td>
       <td class="num">{{ '%.1f'|format(row.latency_ms) }}</td>
     </tr>
@@ -44,23 +68,29 @@
   </table></div>
 </section>
 
+<h2 style="margin:28px 6px 14px">Per scenario</h2>
 {% for sid, by_method in per_scenario.items() %}
 <section>
-  <h2>{{ sid }}</h2>
-  <div class="table-wrap"><table>
-    <tr><th>Method</th><th>P@k</th><th>R@k</th><th>MRR</th><th>True positives</th><th>False positives</th><th>Missed (FN)</th></tr>
-    {% for m in methods %}{% set x = by_method[m] %}
-    <tr>
-      <td>{{ m }}</td>
-      <td class="num">{{ '%.2f'|format(x.cut.precision) }}</td>
-      <td class="num">{{ '%.2f'|format(x.cut.recall) }}</td>
-      <td class="num">{{ '%.2f'|format(x.mrr) }}</td>
-      <td>{% for t in x.cut.tp %}<div class="tp"><code>{{ t }}</code></div>{% endfor %}</td>
-      <td>{% for t in x.cut.fp %}<div class="fp"><code>{{ t }}</code></div>{% endfor %}</td>
-      <td>{% for t in x.cut.fn %}<div class="fn"><code>{{ t }}</code></div>{% endfor %}</td>
-    </tr>
-    {% endfor %}
-  </table></div>
+  <details {% if loop.first %}open{% endif %}>
+    <summary style="margin:0">
+      <span style="font:700 16px Quicksand,sans-serif;color:var(--accent-dark)">{{ sid }}</span>
+      {% for m in methods %}<span class="tag">{{ m }} R {{ '%.2f'|format(by_method[m].cut.recall) }}</span>{% endfor %}
+    </summary>
+    <div class="table-wrap" style="margin-top:14px"><table>
+      <tr><th>Method</th><th>P@k</th><th>R@k</th><th>MRR</th><th>True positives</th><th>False positives</th><th>Missed (FN)</th></tr>
+      {% for m in methods %}{% set x = by_method[m] %}
+      <tr>
+        <td><strong>{{ m }}</strong></td>
+        <td class="num">{{ '%.2f'|format(x.cut.precision) }}</td>
+        <td class="num">{{ '%.2f'|format(x.cut.recall) }}</td>
+        <td class="num">{{ '%.2f'|format(x.mrr) }}</td>
+        <td>{% for t in x.cut.tp %}<div class="tp"><code class="copy">{{ t }}</code></div>{% endfor %}</td>
+        <td>{% for t in x.cut.fp %}<div class="fp"><code class="copy">{{ t }}</code></div>{% endfor %}</td>
+        <td>{% for t in x.cut.fn %}<div class="fn"><code class="copy">{{ t }}</code></div>{% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </table></div>
+  </details>
 </section>
 {% endfor %}
 {% endblock %}

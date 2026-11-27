@@ -1,6 +1,6 @@
 <details>
-  <summary>Settings (BM25 k1, b, top-k, field weights)</summary>
-  <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px">
+  <summary>⚙ Advanced settings (BM25 k1, b, top-k, field weights)</summary>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
     <label>k1 <input type="number" name="k1" step="0.1" min="0" value="{{ settings.k1 }}"></label>
     <label>b <input type="number" name="b" step="0.05" min="0" max="1" value="{{ settings.b }}"></label>
     {% if show_top_k %}<label>top-k <input type="number" name="top_k" min="1" max="200" value="{{ settings.top_k }}"></label>{% endif %}
