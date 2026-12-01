@@ -10,6 +10,7 @@
     try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
   <style>
+<<<<<<< HEAD
     :root {
       --ink:#3f3356; --muted:#8a7ca3; --faint:#b3a7c6; --line:#ece4f6; --card:#ffffff; --card-2:#fdfbff;
       --bg-1:#fbf8fe; --bg-2:#f3ebfc; --bg-3:#fcf0f7;
@@ -193,6 +194,23 @@
     .search input { width:100%; padding-left:34px; }
     .search::before { content:"⌕"; position:absolute; left:12px; top:50%; transform:translateY(-52%); color:var(--faint); font-size:17px; }
     .table-wrap { overflow-x:auto; border-radius:14px; border:1px solid var(--line); }
+=======
+    :root { --ink:#1d2433; --muted:#5d6678; --line:#d9dde5; --bg:#f6f7f9; --accent:#2457c5; --ok:#1f7a45; --bad:#b3261e; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:14px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+    header { background:#fff; border-bottom:1px solid var(--line); padding:12px 24px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; }
+    header nav { display:flex; gap:24px; justify-content:center; }    header strong { font-size:16px; }
+    header a { color:var(--muted); text-decoration:none; } header a.active { color:var(--accent); font-weight:600; }
+    main { max-width:1200px; margin:0 auto; padding:24px; }
+    section { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin-bottom:20px; }
+    h2 { font-size:15px; margin:0 0 12px; }
+    form.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; align-items:end; }
+    label { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); }
+    input, select { font:inherit; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:#fff; }
+    button { font:inherit; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:#fff; cursor:pointer; }
+    details summary { cursor:pointer; color:var(--muted); margin:8px 0; }
+    .table-wrap { overflow-x:auto; }
+>>>>>>> 5e49216ccf422bb3a0065c65596c1919bd62319d
     table { border-collapse:collapse; width:100%; }
     th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
     tr:last-child td { border-bottom:0; }
@@ -253,12 +271,19 @@
 </head>
 <body>
   <header>
+<<<<<<< HEAD
     <div class="brand"><div class="logo">✿</div><span>BPMN Change Impact Retrieval</span></div>
+=======
+    <strong>BPMN Change Impact Retrieval</strong>
+>>>>>>> 5e49216ccf422bb3a0065c65596c1919bd62319d
     <nav>
       <a href="/" class="{% block nav_map %}{% endblock %}">Mapping</a>
       <a href="/evaluation" class="{% block nav_eval %}{% endblock %}">Evaluation</a>
     </nav>
+<<<<<<< HEAD
     <button class="icon-btn" id="theme-toggle" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">☾</button>
+=======
+>>>>>>> 5e49216ccf422bb3a0065c65596c1919bd62319d
   </header>
   <main>{% block content %}{% endblock %}</main>
 
