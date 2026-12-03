@@ -10,7 +10,7 @@ Usage (from the repo root):
     python experiments/tune.py --with-synonyms        # test Person 2's synonym dict
     python experiments/tune.py --with-translation     # test Person 2's ID→EN dict
     python experiments/tune.py --with-synonyms --with-translation
-    python experiments/tune.py --k1 0.9 1.2 1.5 2.0 --b 0.3 0.5 0.75 1.0
+    python experiments/tune.py --k1 0.5 0.9 1.2 1.5 2.0 --b 0.3 0.5 0.75 1.0
 
 Writes per-combination rows to experiments/results/tune_results.csv.
 """
@@ -30,8 +30,8 @@ from impact_retrieval.evaluation import evaluate_scenario, split_scenarios  # no
 from impact_retrieval.evaluation import summarize                            # noqa: E402
 from impact_retrieval.pipeline import ImpactPipeline                        # noqa: E402
 
-# Default grid as specified in docs/TASKS.md
-DEFAULT_K1 = [0.9, 1.2, 1.5, 2.0]
+# Default grid (20 combinations), as reported in the article
+DEFAULT_K1 = [0.5, 0.9, 1.2, 1.5, 2.0]
 DEFAULT_B  = [0.3, 0.5, 0.75, 1.0]
 
 VALID_METRICS = {"f1@1", "f1@3", "f1@5", "f1@10",
