@@ -31,7 +31,7 @@ def test_bytes_input_same_as_paths(pipe, bpmn_fixture):
 
 def test_report_is_json_serializable(pipe, bpmn_fixture):
     data = json.loads(json.dumps(pipe.run(bpmn_fixture("order_old.bpmn"), bpmn_fixture("order_new.bpmn")).to_dict()))
-    assert data["method"] == "bm25" and data["params"]["k1"] == 1.5
+    assert data["method"] == "bm25" and data["params"]["k1"] == 0.5
     assert {"rank", "score", "file", "function", "evidence"} <= set(data["results"][0])
     assert data["changes"]["changes"] and data["query"]
 

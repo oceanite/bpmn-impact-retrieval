@@ -145,8 +145,8 @@ retrieval:
   method: bm25              # bm25 | keyword | tfidf
   top_k: 10
   bm25:
-    k1: 1.5
-    b: 0.75
+    k1: 0.5                 # locked 2026-12-17: LOSO selection on dev (S01-S06), same in every fold
+    b: 1.0
   tfidf:
     sublinear_tf: true
   # Multiplier applied per document field (BM25 only)
