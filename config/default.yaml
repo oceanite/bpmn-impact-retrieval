@@ -125,6 +125,8 @@ preprocessing:
     pengendalian: control
 
 query:
+  source: diff              # diff = only changed elements (the method); new_model = every element
+                            # of the new model, ignoring the old one (ablation baseline only)
   drop_ids: true            # remove BPMN trace ids like SAL-SO-001 from query text
   weights:                  # weight of each query part role (see query/builder.py)
     name: 1.0
