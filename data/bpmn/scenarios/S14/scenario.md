@@ -1,6 +1,6 @@
 # S14: Notify the customer when a sales order is rejected
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** XOR-I (a task is inserted right after the exclusive split, on the "Rejected" branch)
 - **Process:** Order-to-Cash (`l2-order-to-cash.bpmn`)
 - **Change type:** add task and message flow, rewire flow

@@ -2,8 +2,8 @@
 
 **Kelompok:** 9
 **Tanggal:** 17 Desember 2026
-**Status:** pipeline, website, evaluasi dev/test/struktural, dan paper sudah lengkap. Sisa pekerjaan tim:
-verifikasi ground truth S11–S19, Acknowledgment, dan satu sitasi.
+**Status:** pipeline, website, evaluasi dev/test/struktural, dan paper sudah lengkap. Sisa pekerjaan:
+Acknowledgment (nama PIC) dan satu sitasi.
 
 ---
 
@@ -20,7 +20,7 @@ Kebaruan project ini ada di cara merumuskan masalahnya, bukan di algoritma:
    fungsi diberi bobot berbeda.
 3. **Klasifikasi struktur perubahan otomatis.** Setiap perubahan diberi label SEQ, XOR, AND, OR, NFC, SKIP,
    REDO, SWI, atau NP beserta jenis I/U/D, sehingga hasil bisa dilaporkan per kategori.
-4. **Benchmark yang bisa diperiksa ulang.** 19 skenario, 127 entri ground truth, split dev/test/struktural,
+4. **Benchmark yang bisa diperiksa ulang.** 20 skenario, 131 entri ground truth, split dev/test/struktural,
    pemilihan parameter dengan LOSO, dan test set yang hanya dijalankan sekali.
 
 ---
@@ -64,7 +64,7 @@ Website (`web/app.py`) dan semua script eksperimen memanggil `pipeline.py` yang 
 |---|---|---|---|
 | Dev | S01–S06 | 50 | Ditinjau dua kali; dipakai untuk semua eksperimen dan tuning |
 | Test | S07–S10 | 19 | Dibekukan 4 Nov 2026; dijalankan final sekali pada 17 Des 2026 |
-| Struktural | S11–S19 | 58 | **Usulan, belum diverifikasi tim**; tidak dipakai untuk tuning |
+| Struktural | S11–S20 | 62 | Diverifikasi tim terhadap kode (17 Des 2026, tanpa angka kesepakatan); tidak dipakai untuk tuning |
 
 Cakupan struktur (dari classifier, `python experiments/coverage.py`):
 
@@ -79,21 +79,21 @@ Cakupan struktur (dari classifier, `python experiments/coverage.py`):
 | REDO | - | S08, S15 | S13 |
 | SWI | S16 | - | - |
 | NP-AND | - | S18 | - |
-| NP-OR | - | - | - |
+| NP-OR | S20 | S20 | - |
 
-Semua 9 kolom di tabel research gap tercentang. Hanya NP-OR yang belum punya skenario. S17–S19 memasukkan
+Semua 9 kolom di tabel research gap tercentang, dan setiap kategori punya minimal satu skenario. S17–S20 memasukkan
 gateway paralel/inklusif sebagai bagian dari perubahan bisnis, karena model asli Simple-ERP hanya memakai XOR.
 
 ---
 
 ## 5. Hasil utama (F1@5, level file)
 
-| Metode | Dev (S01–S06) | Test (S07–S10) | Struktural (S11–S19) |
+| Metode | Dev (S01–S06) | Test (S07–S10) | Struktural (S11–S20) |
 |---|---|---|---|
-| Keyword | 0.476 | 0.369 | 0.400 |
-| TF-IDF | 0.606 | 0.462 | 0.303 |
+| Keyword | 0.476 | 0.369 | 0.385 |
+| TF-IDF | 0.606 | 0.462 | 0.323 |
 | Okapi BM25 | 0.696 | **0.581** | - |
-| **Proposed** | **0.750** | 0.549 | 0.483 |
+| **Proposed** | **0.750** | 0.549 | 0.460 |
 | Query seluruh model | 0.456 | 0.278 | **0.506** |
 
 Level fungsi, test set: proposed 0.468 (terbaik, sama dengan BM25F), Okapi 0.429, keyword 0.199.
@@ -105,7 +105,7 @@ Cara membaca hasil ini:
   sebagian terlalu menyesuaikan diri dengan 6 skenario dev.
 - MRR level file 1.000 di dev, tetapi 0.562 di test. S09 paling sulit untuk semua metode.
 - Di set struktural, query diff kuat untuk perubahan yang menamai task baru (S14 0.40, S19 0.80) dan lemah
-  untuk perubahan yang hanya mengubah alur.
+  untuk perubahan yang hanya mengubah alur. S20 (NP-OR) hanya 0.250, sama dengan keyword.
 
 Rincian: `docs/results/ablation.md`, `docs/results/test_final.md`, `docs/results/week14.md`.
 
@@ -128,7 +128,7 @@ Rincian: `docs/results/ablation.md`, `docs/results/test_final.md`, `docs/results
 | Evaluasi per tahap (tabel stage-wise) | Selesai |
 | Tabel research gap (5 paper + "This work" 9/9, definisi ✓ di catatan kaki) | Selesai |
 | Referensi maksimal 5 tahun (22 referensi, 2021–2026, metadata lengkap) | Selesai |
-| Skenario struktural, klasifikasi struktur, bobot migrasi | Selesai |
+| Skenario struktural S11–S20, klasifikasi struktur, bobot migrasi, status terverifikasi | Selesai |
 | Hasil test set (subbagian dan tabel sendiri) | Selesai |
 | Ablation per field, sinonim, analisis error | Selesai |
 | Abstract (247 kata) dan Conclusion (tanpa tanda Preliminary) | Selesai |
@@ -141,10 +141,7 @@ Paper 10 halaman, compile tanpa error.
 
 ## 7. Repo
 
-- Semua pekerjaan sampai PR #13 sudah ada di `main` (178 test lulus).
-- Branch `feat/test-set-results` (sudah di-push, belum ada PR): `experiments/test_final.py` dan
-  `docs/results/test_final.md`. File `experiments/synonyms_errors.py`, `docs/results/week14.md`, dan
-  dokumen ini belum di-commit.
+- Semua pekerjaan sudah ada di `main` lewat PR #9–#15 dan PR terakhir untuk S20 (178 test lulus).
 
 Script penting:
 
@@ -159,13 +156,13 @@ Script penting:
 
 ---
 
-## 8. Sisa pekerjaan tim
+## 8. Sisa pekerjaan
 
-1. **Verifikasi ground truth S11–S19.** Dua anggota mengisi `docs/verification/answer_key_review.csv` secara
-   terpisah, lalu jalankan `verify_answer_key.py agree`. Laporkan persentase kesepakatan (dan kappa) di
-   paper, lalu hapus frasa "still under review" di tiga tempat. Panduan: `docs/verification/README.md`.
-2. **Setujui bobot file migrasi** (×0.5). Bobot ini ditambahkan setelah melihat kegagalan S13; dev tidak
-   berubah karenanya.
-3. **Acknowledgment** dengan nama PIC.
-4. **Sitasi** untuk taksonomi insert/update/delete.
-5. Opsional: skenario NP-OR, repo kedua, dan baseline semantik sebagai future work.
+Sudah diputuskan tim (17 Des 2026): ground truth S11–S20 diverifikasi terhadap kode, dan bobot file migrasi
+(×0.5) disetujui. Formulir `docs/verification/answer_key_review.csv` tidak diisi, jadi paper tidak melaporkan
+angka kesepakatan antar-penilai; Threats to Validity menyebutnya terbuka.
+
+1. **Acknowledgment** dengan nama PIC.
+2. **Sitasi** untuk taksonomi insert/update/delete (sumber Tabel 3.10 dari dosen, terbit 2021+).
+3. Opsional: isi formulir verifikasi agar persentase kesepakatan bisa dilaporkan; repo kedua dan baseline
+   semantik sebagai future work.

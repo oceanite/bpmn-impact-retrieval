@@ -425,6 +425,38 @@ def s19(m):  # P2P: OR - quality inspection: accepted and/or rejected quantity a
     m.add_flow("FLOW-P2P-010B", "GW-P2P-INSPECT-MERGE", "GW-P2P-RECEIVED")
 
 
+def s20(m):  # INV: NP-OR - increase and/or write-off movements, split directly after an exclusive split
+    for id_, x in (("INV-END-COMPLETED", 1440), ("INV-ADJ-005", 1290), ("GW-INV-COMPLETE-MERGE", 1200)):
+        m.move_x(id_, x)
+    m.add_node("inclusiveGateway", "GW-INV-DIRECTION", "Difference direction?", "LANE-INV-SYSTEM",
+               x=900, w=50, h=50)
+    m.document("GW-INV-DIRECTION", "An adjustment can contain lines whose counted quantity is above the "
+               "snapshot and lines whose counted quantity is below it; each direction is posted as its "
+               "own stock movement type.")
+    m.add_node("inclusiveGateway", "GW-INV-DIRECTION-MERGE", "Movements posted", "LANE-INV-SYSTEM",
+               x=1130, w=50, h=50)
+    m.rename("INV-ADJ-004", "Post stock increase movement")
+    m.document("INV-ADJ-004", "Post a stock increase movement (STOCK_INCREASE) for every line whose counted "
+               "quantity is above the snapshot quantity.")
+    m.add_node("serviceTask", "INV-ADJ-006", "Post stock write-off movement", "LANE-INV-SYSTEM", x=980)
+    for id_, y in (("INV-ADJ-004", 366), ("INV-ADJ-006", 444)):   # stack the two branches in the lane
+        b = m.shape(id_).find(DC + "Bounds")
+        b.set("x", "980"), b.set("y", str(y)), b.set("height", "70")
+    m.document("INV-ADJ-006", "Post a stock write-off movement (STOCK_WRITE_OFF) for every line whose "
+               "counted quantity is below the snapshot quantity, so losses are separated from gains in "
+               "the movement ledger.")
+    m.retarget("FLOW-INV-007", "GW-INV-DIRECTION")
+    m.add_flow("FLOW-INV-007A", "GW-INV-DIRECTION", "INV-ADJ-004")
+    m.rename_flow("FLOW-INV-007A", "Increase", "increaseLines > 0")
+    m.add_flow("FLOW-INV-007B", "GW-INV-DIRECTION", "INV-ADJ-006")
+    m.rename_flow("FLOW-INV-007B", "Write-off", "decreaseLines > 0")
+    m.retarget("FLOW-INV-009", "GW-INV-DIRECTION-MERGE")
+    m.add_flow("FLOW-INV-009B", "INV-ADJ-006", "GW-INV-DIRECTION-MERGE")
+    m.add_flow("FLOW-INV-009C", "GW-INV-DIRECTION-MERGE", "GW-INV-COMPLETE-MERGE")
+    for f in ("FLOW-INV-007A", "FLOW-INV-008", "FLOW-INV-009", "FLOW-INV-009A", "FLOW-INV-010"):
+        m._route(f)
+
+
 SCENARIOS = {
     "S01": ("l2-procure-to-pay.bpmn", s01),
     "S02": ("l2-inventory-adjustment.bpmn", s02),
@@ -445,6 +477,7 @@ SCENARIOS = {
     "S17": ("l2-procure-to-pay.bpmn", s17),
     "S18": ("l2-order-to-cash.bpmn", s18),
     "S19": ("l2-procure-to-pay.bpmn", s19),
+    "S20": ("l2-inventory-adjustment.bpmn", s20),
 }
 
 if __name__ == "__main__":

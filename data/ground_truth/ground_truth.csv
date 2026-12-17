@@ -126,3 +126,7 @@ S19,backend/internal/purchasing/application/service.go,ReceiptLineInput
 S19,frontend/features/purchasing/goods-receipt-panel.tsx,GoodsReceiptPanel
 S19,api/openapi.yaml,
 S19,backend/test/integration/operations_test.go,TestP2PPartialReceiptPostsImmutableSourceLinkedLedger
+S20,backend/internal/inventory/adapter/postgres/store.go,PostAdjustment
+S20,backend/internal/inventory/adapter/postgres/store.go,ReverseAdjustment
+S20,frontend/features/inventory/inventory-workspace.tsx,InventoryWorkspace
+S20,api/openapi.yaml,

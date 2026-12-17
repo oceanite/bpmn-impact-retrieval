@@ -1,6 +1,6 @@
 # S15: Partial delivery only for orders with an accepted backorder
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** NFC-U (the later choice depends on an earlier one); the changed flow is also the
   loop-back path of partial deliveries (REDO-U)
 - **Process:** Order-to-Cash (`l2-order-to-cash.bpmn`)

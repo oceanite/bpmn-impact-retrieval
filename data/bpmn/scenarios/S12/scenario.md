@@ -1,6 +1,6 @@
 # S12: Record a movement for every counted line, also with zero difference
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** SKIP-D (the empty "Zero" path that skipped the movement task is deleted)
 - **Process:** Inventory Adjustment (`l2-inventory-adjustment.bpmn`)
 - **Change type:** remove a sequence flow, rename/relabel gateway and flow, document a task

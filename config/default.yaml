@@ -174,7 +174,7 @@ evaluation:
   splits:
     dev: [S01, S02, S03, S04, S05, S06]
     test: [S07, S08, S09, S10]
-    # Structural-coverage split (2026-12-17): SKIP-U/D, REDO-D, XOR-I, NFC-U, SWI-I, AND-U, NP-AND-U, OR-I. Answer key is a
-    # proposal until the team verifies it against the code; not used for tuning.
-    struct: [S11, S12, S13, S14, S15, S16, S17, S18, S19]
+    # Structural-coverage split (2026-12-17): SKIP-U/D, REDO-D, XOR-I, NFC-U, SWI-I, AND-U, NP-AND-U, OR-I, NP-OR. Answer key verified
+    # by the team against the code (2026-12-17); not used for tuning.
+    struct: [S11, S12, S13, S14, S15, S16, S17, S18, S19, S20]
   default_split: dev        # used by experiments/run_eval.py and the website

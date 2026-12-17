@@ -14,10 +14,10 @@ results are reported.** Every step can be re-run.
 | Measured results | per-scenario F1@5 on the structural-coverage set | `python experiments/stages.py --latex` |
 | **Answer key reviewed independently** | `answer_key_review.csv`, agreement report | `python experiments/verify_answer_key.py agree` |
 
-## Answer-key review (S11-S19)
+## Answer-key review (S11-S20)
 
 1. `python experiments/verify_answer_key.py form` writes `answer_key_review.csv`
-   (already generated: 58 rows for S11-S19). Do not overwrite a filled-in form.
+   (already generated: 62 rows for S11-S20). Do not overwrite a filled-in form.
 2. Two team members review **independently**, each in a copy of the file or one after the other
    without reading the other's column:
    - open the scenario's `scenario.md`, the old/new BPMN and the referenced code;
