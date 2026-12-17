@@ -73,10 +73,11 @@ def test_errors(pipe, bpmn_fixture):
 
 DEV = ["S01", "S02", "S03", "S04", "S05", "S06"]
 TEST = ["S07", "S08", "S09", "S10"]
+STRUCT = ["S11", "S12", "S13"]
 
 
 def test_real_scenarios_are_listed():
-    assert ImpactPipeline().scenarios() == DEV + TEST
+    assert ImpactPipeline().scenarios() == DEV + TEST + STRUCT
 
 
 def test_dev_and_test_splits():
@@ -84,8 +85,10 @@ def test_dev_and_test_splits():
     assert split_scenarios(pipe) == DEV                    # default_split: dev keeps the test set out
     assert split_scenarios(pipe, "dev") == DEV
     assert split_scenarios(pipe, "test") == TEST
-    assert split_scenarios(pipe, "all") == DEV + TEST
-    assert not set(split_scenarios(pipe, "dev")) & set(split_scenarios(pipe, "test"))
+    assert split_scenarios(pipe, "struct") == STRUCT
+    assert split_scenarios(pipe, "all") == DEV + TEST + STRUCT
+    for a, b in (("dev", "test"), ("dev", "struct"), ("test", "struct")):
+        assert not set(split_scenarios(pipe, a)) & set(split_scenarios(pipe, b))
     with pytest.raises(ValueError, match="unknown split"):
         split_scenarios(pipe, "train")
 
@@ -96,3 +99,11 @@ def test_cli_with_two_files(bpmn_fixture, capsys, monkeypatch, cfg):
     assert main([str(bpmn_fixture("order_old.bpmn")), str(bpmn_fixture("order_new.bpmn")), "-k", "3"]) == 0
     out = capsys.readouterr().out
     assert "method=bm25" in out and "ConfirmOrder" in out
+
+
+def test_report_carries_structural_labels(pipe, bpmn_fixture):
+    report = pipe.run(bpmn_fixture("order_old.bpmn"), bpmn_fixture("order_new.bpmn"), k=5)
+    assert report.structure_labels                       # at least one changed activity / flow
+    assert all(l.rsplit("-", 1)[1] in {"I", "U", "D"} for l in report.structure_labels)
+    d = report.to_dict()["structure"]
+    assert d["labels"] == report.structure_labels and len(d["elements"]) == len(report.structure)

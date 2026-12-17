@@ -129,3 +129,72 @@ def test_task_context_ignores_message_flows_by_default():
     assert not any(p.role == "task_context" for p in q.parts)
     q2 = build_query(diff_models(old, new), old, new, {"task_context_flow_types": ["sequenceFlow", "messageFlow"]})
     assert "Notify customer" in {p.text for p in q2.parts if p.role == "task_context"}
+
+
+def test_condition_of_changed_flow_old_and_new():
+    from impact_retrieval.bpmn import BpmnElement, BpmnModel
+
+    def m(cond):
+        els = {"G": BpmnElement(id="G", type="exclusiveGateway", name="Stock available?"),
+               "T": BpmnElement(id="T", type="userTask", name="Reserve stock"),
+               "F": BpmnElement(id="F", type="sequenceFlow", name="Yes", source="G", target="T",
+                                condition=cond)}
+        return BpmnModel(els)
+    old, new = m("stockAvailable = true"), m("stockAvailable = true or backorderAccepted = true")
+    diff = diff_models(old, new)
+    got = parts(build_query(diff, old, new, {"weights": {"condition": 0.3}}))
+    assert ("stockAvailable = true or backorderAccepted = true", "condition") in got
+    assert ("stockAvailable = true", "condition") in got
+    assert got[("stockAvailable = true", "condition")].weight == 0.3
+    # weight 0 (the code default) keeps conditions out of the query
+    assert not any(p.role == "condition" for p in build_query(diff, old, new).parts)
+
+
+def _loop_models():
+    """s -> Record payment -> Post payment -> G (paid?) -> end ; G -> M (merge before Record) = loop."""
+    from impact_retrieval.bpmn import BpmnElement, BpmnModel
+
+    def m(with_loop: bool):
+        els = {
+            "s": BpmnElement(id="s", type="startEvent", name="Invoice issued"),
+            "M": BpmnElement(id="M", type="exclusiveGateway", name="Await payment"),
+            "R": BpmnElement(id="R", type="userTask", name="Record customer payment"),
+            "P": BpmnElement(id="P", type="serviceTask", name="Post customer payment"),
+            "G": BpmnElement(id="G", type="exclusiveGateway", name="Fully paid?",
+                             documentation="Partial payments keep the invoice open."),
+            "e": BpmnElement(id="e", type="endEvent", name="Paid"),
+        }
+        flows = [("f1", "s", "M"), ("f2", "M", "R"), ("f3", "R", "P"), ("f4", "P", "G"), ("f5", "G", "e")]
+        if with_loop:
+            flows.append(("loop", "G", "M"))
+        for fid, a, b in flows:
+            els[fid] = BpmnElement(id=fid, type="sequenceFlow", source=a, target=b,
+                                   name="Balance remains" if fid == "loop" else "")
+        return BpmnModel(dict(sorted(els.items())))
+    return m(True), m(False)
+
+
+def test_flow_context_for_a_removed_loop_flow():
+    old, new = _loop_models()
+    diff = diff_models(old, new)
+    got = parts(build_query(diff, old, new, {"weights": {"flow_context": 0.3}}))
+    assert ("Post customer payment", "flow_context") in got       # before the source gateway
+    assert ("Record customer payment", "flow_context") in got     # after the target merge
+    assert ("Partial payments keep the invoice open.", "flow_context") in got   # endpoint documentation
+    assert not any(p.role == "flow_context" for p in build_query(diff, old, new).parts)  # default weight 0
+
+
+def test_flow_context_skips_flows_rewired_around_a_changed_activity(models):
+    old, new, diff = models                                       # fixture adds/removes tasks
+    query = build_query(diff, old, new, {"weights": {"flow_context": 0.3}})
+    changed_names = {p.text for p in query.parts if p.role == "name"}
+    assert not {p.text for p in query.parts if p.role == "flow_context"} & changed_names
+
+
+def test_nearest_activities_walks_through_gateways_and_stops_at_events():
+    from impact_retrieval.query.builder import nearest_activities
+    old, _ = _loop_models()
+    assert nearest_activities(old, "G", back=True) == ["Post customer payment"]
+    assert nearest_activities(old, "M", back=False) == ["Record customer payment"]
+    assert nearest_activities(old, "M", back=True) == ["Post customer payment"]   # via the loop; start event stops
+    assert nearest_activities(old, "G", back=True, skip=frozenset({"P"})) == ["Record customer payment"]

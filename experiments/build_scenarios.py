@@ -1,4 +1,4 @@
-"""Rebuild the evaluation scenarios S01-S06 in data/bpmn/scenarios/.
+"""Rebuild the evaluation scenarios S01-S13 in data/bpmn/scenarios/.
 
 Each scenario starts from one of Simple-ERP's English level-2 models
 (data/target_repo/docs/bpmn, verified at commit c76a313) and applies a scripted
@@ -209,6 +209,15 @@ class Model:
         if label is not None:
             edge.remove(label)
 
+    def drop_condition(self, flow_id):
+        f = self.el(flow_id)
+        cond = f.find(B + "conditionExpression")
+        if cond is not None:
+            f.remove(cond)
+
+    def drop_default(self, gateway_id):
+        self.el(gateway_id).attrib.pop("default", None)
+
     def write(self, path):
         ET.indent(self.tree, space="  ")
         self.tree.write(path, encoding="UTF-8", xml_declaration=True)
@@ -297,6 +306,33 @@ def s10(m):  # O2C: multi-change - supervisor posts deliveries, invoices per del
                "posted delivery, so partially delivered sales orders can be invoiced.")
 
 
+# --- structural split (added 2026-12-17): cases missing from S01-S10 ---------
+def s11(m):  # INV: SKIP-U - the skippable movement task now records a reason code
+    m.rename("INV-ADJ-004", "Post adjustment movement with reason code")
+    m.document("INV-ADJ-004", "Post the stock adjustment movement for each counted line and store "
+               "the adjustment reason code (damage, loss, count error) on the movement, so the stock "
+               "movement ledger shows why the quantity changed.")
+
+
+def s12(m):  # INV: SKIP-D - no skip for zero difference; every counted line gets a movement
+    m.remove_flow("FLOW-INV-008")  # "Zero" branch that bypassed the movement task
+    m.drop_default("GW-INV-DIFFERENCE")
+    m.rename("GW-INV-DIFFERENCE", "Count recorded")
+    m.rename_flow("FLOW-INV-007", "Counted")
+    m.drop_condition("FLOW-INV-007")
+    m.document("INV-ADJ-004", "Post a stock adjustment movement for every counted line, also when the "
+               "counted quantity equals the snapshot quantity (zero difference), so the movement "
+               "ledger proves that the item was counted.")
+
+
+def s13(m):  # O2C: REDO-D - no partial customer payments; the payment loop is removed
+    m.remove_flow("FLOW-O2C-019")  # "Balance remains" loop back to "Await customer payment"
+    m.drop_default("GW-O2C-PAID")
+    m.document("SAL-PAY-001", "Record a customer payment that settles the full outstanding amount of "
+               "the sales invoice. Partial payments are no longer accepted, so a posted payment always "
+               "leaves the invoice fully paid.")
+
+
 SCENARIOS = {
     "S01": ("l2-procure-to-pay.bpmn", s01),
     "S02": ("l2-inventory-adjustment.bpmn", s02),
@@ -308,6 +344,9 @@ SCENARIOS = {
     "S08": ("l2-procure-to-pay.bpmn", s08),
     "S09": ("l2-procure-to-pay.bpmn", s09),
     "S10": ("l2-order-to-cash.bpmn", s10),
+    "S11": ("l2-inventory-adjustment.bpmn", s11),
+    "S12": ("l2-inventory-adjustment.bpmn", s12),
+    "S13": ("l2-order-to-cash.bpmn", s13),
 }
 
 if __name__ == "__main__":

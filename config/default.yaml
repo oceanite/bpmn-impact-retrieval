@@ -134,6 +134,8 @@ query:
     documentation: 0.5
     flow: 0.3
     flow_endpoint: 0.3
+    condition: 0.3          # condition expression of a changed sequence flow (gateway branch data)
+    flow_context: 0.3       # nearest activities around a changed flow + its endpoints' documentation
     lane: 0.2
     process: 0.1
     task_context: 0.3       # names of predecessor/successor nodes of a changed task (PIC suggestion)
@@ -167,4 +169,7 @@ evaluation:
   splits:
     dev: [S01, S02, S03, S04, S05, S06]
     test: [S07, S08, S09, S10]
+    # Structural-coverage split (2026-12-17): SKIP-U, SKIP-D, REDO-D cases. Answer key is a
+    # proposal until the team verifies it against the code; not used for tuning.
+    struct: [S11, S12, S13]
   default_split: dev        # used by experiments/run_eval.py and the website

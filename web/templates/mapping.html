@@ -135,6 +135,15 @@
 {% macro change_head() %}<tr><th>Change</th><th>Element</th><th>Type</th><th>Name</th><th>Changed fields</th></tr>{% endmacro %}
 
 <h2><span class="step">2</span> Detected changes <span class="sub">{{ report.changes|length }} total</span></h2>
+{% if report.structure %}
+<p class="structure" title="Structural position of the change: relation (SEQ, XOR, AND, OR, NFC, SKIP, REDO, SWI, NP) and kind (I insert, U update, D delete)">
+  Structural change category:
+  {% for l in report.structure_labels %}<span class="tag"><strong>{{ l }}</strong></span>{% endfor %}
+</p>
+<details><summary>Category per changed activity / flow</summary>
+  <div>{% for s in report.structure %}<span class="tag">{{ s.name or s.element_id }} · {{ s.label }}</span>{% endfor %}</div>
+</details>
+{% endif %}
 <div class="chips">
   {% for t in ['added', 'removed', 'modified'] %}
   {% set n = report.changes|selectattr('change_type.value', 'equalto', t)|list|length %}

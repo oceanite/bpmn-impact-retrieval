@@ -95,6 +95,13 @@ class ImpactReport:
     changes: object                  # bpmn.BpmnDiff (kept untyped to avoid an import cycle)
     latency_ms: float                # query building + search; excludes one-time indexing
     params: Mapping[str, object] = field(default_factory=dict)
+    structure: tuple = ()            # bpmn.structure.StructuralChange per changed activity / flow
+
+    @property
+    def structure_labels(self) -> list[str]:
+        """Distinct structural labels of the change set, e.g. ``["SEQ-U", "XOR-D"]``."""
+        from .bpmn.structure import summary
+        return summary(list(self.structure))
 
     def to_dict(self) -> dict:
         return {
@@ -104,5 +111,7 @@ class ImpactReport:
             "query": [{"text": p.text, "weight": p.weight, "role": p.role, "element_id": p.element_id}
                       for p in self.query.parts],
             "changes": self.changes.to_dict() if hasattr(self.changes, "to_dict") else None,
+            "structure": {"labels": self.structure_labels,
+                          "elements": [s.to_dict() for s in self.structure]},
             "results": [r.to_dict() for r in self.results],
         }

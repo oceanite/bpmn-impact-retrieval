@@ -14,8 +14,10 @@ difference between consecutive rows is the contribution of that component:
 An extra row runs the full method with the query built from the whole new model instead of
 the diff, to show the contribution of the change-based query.
 
-The second table groups the dev scenarios by the structural position of the changed activity
-(sequence / XOR, insert / update / delete). The frozen test set (S07-S10) is never used.
+The second table groups the dev scenarios by structural change category; the category is the
+first label of `bpmn.structure.classify_changes` (not a hand-made list). A third table runs the
+methods on the structural-coverage split `struct` (S11-S13: SKIP-U, SKIP-D, REDO-D), which is
+not used for any tuning. The frozen test set (S07-S10) is never used.
 
 Usage (repo root):  python experiments/stages.py [--latex]
 """
@@ -33,9 +35,12 @@ from impact_retrieval.config import deep_merge, load_config  # noqa: E402
 from impact_retrieval.evaluation import evaluate_scenario, split_scenarios  # noqa: E402
 from impact_retrieval.pipeline import ImpactPipeline  # noqa: E402
 
-# Structural category of the changed activity per dev scenario (see docs/results/stages.md).
-STRUCTURE = {"S01": "SEQ-U", "S02": "SEQ-D", "S03": "XOR-D",
-             "S04": "SEQ-U", "S05": "SEQ-U", "S06": "SEQ-I"}
+
+
+def structure_of(pipe: ImpactPipeline, scenario_id: str) -> str:
+    """Primary structural label of a scenario (first label of the automatic classification)."""
+    labels = pipe.run_scenario(scenario_id, k=1).structure_labels
+    return labels[0] if labels else "-"
 
 COMMON = {"preprocessing": {"use_synonyms": False, "use_translation": False},
           "query": {"source": "diff"}}
@@ -71,7 +76,8 @@ def main() -> int:
 
     base = load_config(overrides=COMMON)
     ids = split_scenarios(ImpactPipeline(cfg=base), "dev")
-    assert set(ids) <= set(STRUCTURE), "stages.py runs on the dev set only"
+    assert not set(ids) & set(split_scenarios(ImpactPipeline(cfg=base), "test")), "never the test set"
+    STRUCTURE = {s: structure_of(ImpactPipeline(cfg=base), s) for s in ids}
 
     rows, per_scn = [], {}
     for name, method, ov in stages(base):
@@ -121,6 +127,34 @@ def main() -> int:
             ss = [s for s in ids if STRUCTURE[s] == c]
             print(f"{c} & {', '.join(ss)} & {mean(okapi[s][0] for s in ss):.3f} & {mean(proposed[s][0] for s in ss):.3f} "
                   f"& {mean(whole[s][0] for s in ss):.3f} & {mean(proposed[s][1] for s in ss):.3f} \\\\")
+
+    # ---- structural-coverage split: no tuning, methods as in the stage table --------------
+    sids = split_scenarios(ImpactPipeline(cfg=base), "struct")
+    if sids:
+        sp = {s: structure_of(ImpactPipeline(cfg=base), s) for s in sids}
+        chosen = {"Keyword baseline", "TF-IDF baseline", "+ role weights", "+ tuned k1, b (proposed)",
+                  "proposed, query = whole new model"}
+        print(f"\n## Structural-coverage split ({', '.join(f'{s} {sp[s]}' for s in sids)}), k = 5\n")
+        print("| Method | File P | File R | File F1 | File MRR | Fn F1 | " + " | ".join(f"{s} file F1" for s in sids) + " |")
+        print("|---|---|---|---|---|---|" + "---|" * len(sids))
+        srows = []
+        for name, method, ov in stages(base):
+            if name not in chosen:
+                continue
+            pipe = ImpactPipeline(cfg=deep_merge(base, ov))
+            res = [evaluate_scenario(pipe, s, method) for s in sids]
+            fl = [r.file_level for r in res]
+            row = (name, mean(e.at(5).precision for e in fl), mean(e.at(5).recall for e in fl),
+                   mean(e.at(5).f1 for e in fl), mean(e.mrr for e in fl),
+                   mean(r.function_level.at(5).f1 for r in res), [e.at(5).f1 for e in fl])
+            srows.append(row)
+            print(f"| {name} | " + " | ".join(f"{v:.3f}" for v in row[1:6]) + " | "
+                  + " | ".join(f"{v:.3f}" for v in row[6]) + " |")
+        if args.latex:
+            print("\n% struct rows")
+            for r in srows:
+                print(f"{r[0]} & " + " & ".join(f"{v:.3f}" for v in r[1:6]) + " & "
+                      + " & ".join(f"{v:.3f}" for v in r[6]) + r" \\")
     return 0
 
 
