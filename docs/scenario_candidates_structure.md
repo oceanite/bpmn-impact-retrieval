@@ -3,7 +3,7 @@
 Goal: fill the empty cells of the "This work" row in the research-gap table (Table 1 of the
 paper). Today the evaluated set covers SEQ-I/U/D, XOR-U/D and REDO-U (S01-S10).
 
-Status: C2, C3 and C6 are built as S11, S12 and S13 (split `struct`, answer key proposed,
+Status: C2, C3, C6, C4, C10 are built as S11-S15; SWI, AND, NP-AND and OR as S16-S19 (split `struct`, answer key proposed,
 not yet verified by the team). The rest are **proposals only**. For each one the
 team must (1) edit a copy of the Simple-ERP model, (2) verify the answer key in the code, and
 (3) put the new scenarios in a **new split** (S07-S10 is frozen). The structure label of every

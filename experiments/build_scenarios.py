@@ -1,4 +1,4 @@
-"""Rebuild the evaluation scenarios S01-S13 in data/bpmn/scenarios/.
+"""Rebuild the evaluation scenarios S01-S19 in data/bpmn/scenarios/.
 
 Each scenario starts from one of Simple-ERP's English level-2 models
 (data/target_repo/docs/bpmn, verified at commit c76a313) and applies a scripted
@@ -218,6 +218,9 @@ class Model:
     def drop_default(self, gateway_id):
         self.el(gateway_id).attrib.pop("default", None)
 
+    def move_x(self, id_, x):
+        self.shape(id_).find(DC + "Bounds").set("x", str(x))
+
     def write(self, path):
         ET.indent(self.tree, space="  ")
         self.tree.write(path, encoding="UTF-8", xml_declaration=True)
@@ -333,6 +336,95 @@ def s13(m):  # O2C: REDO-D - no partial customer payments; the payment loop is r
                "leaves the invoice fully paid.")
 
 
+def s14(m):  # O2C: XOR-I - notify the customer when the sales order is rejected
+    m.move_x("O2C-END-REJECTED", 1240)
+    m.add_node("serviceTask", "SAL-SO-007", "Send order rejection notice", "LANE-O2C-SYSTEM", x=1060)
+    m.document("SAL-SO-007", "Send the rejection reason to the customer as an order rejection "
+               "notice and record that the customer was notified of the rejected sales order.")
+    m.retarget("FLOW-O2C-009", "SAL-SO-007")
+    m.add_flow("FLOW-O2C-009A", "SAL-SO-007", "O2C-END-REJECTED")
+    m.add_message_flow("MSG-O2C-006", "SAL-SO-007", "PART-O2C-CUSTOMER", "Order rejection notice")
+
+
+def s15(m):  # O2C (on top of S07): NFC - partial delivery only if a backorder was accepted earlier
+    m.rename_flow("FLOW-O2C-013", "Remaining quantity, backorder accepted",
+                  "allGoodsDelivered = false and backorderAccepted = true")
+    m.document("GW-O2C-DELIVERED", "A sales order may be delivered in parts only when the customer "
+               "accepted a backorder at the stock check; any other order must be delivered in full "
+               "with a single delivery.")
+
+
+def s16(m):  # ACC: SWI-I - an invitation for a registered e-mail switches to the password-reset branch
+    m.add_node("exclusiveGateway", "GW-AUTH-USER-EXISTS", "Email already registered?", "LANE-AUTH-SYSTEM",
+               x=395, w=50, h=50)
+    m.document("GW-AUTH-USER-EXISTS", "An invitation for an e-mail address that already belongs to a "
+               "registered user does not create a second account; the existing user receives a password "
+               "reset instead.")
+    m.add_node("exclusiveGateway", "GW-AUTH-RESET-MERGE", "Prepare password reset", "LANE-AUTH-SYSTEM",
+               x=330, w=50, h=50)
+    m.retarget("FLOW-AUTH-004", "GW-AUTH-USER-EXISTS")
+    m.add_flow("FLOW-AUTH-004A", "GW-AUTH-USER-EXISTS", "AUTH-USR-002")
+    m.rename_flow("FLOW-AUTH-004A", "New user", "userExists = false")
+    m.retarget("FLOW-AUTH-009", "GW-AUTH-RESET-MERGE")
+    m.add_flow("FLOW-AUTH-009A", "GW-AUTH-RESET-MERGE", "AUTH-PWD-002")
+    m.add_flow("FLOW-AUTH-015", "GW-AUTH-USER-EXISTS", "GW-AUTH-RESET-MERGE")
+    m.rename_flow("FLOW-AUTH-015", "Already registered", "userExists = true")
+
+
+def s17(m):  # P2P: AND - the supplier invoice is recorded in parallel with the goods receipts
+    m.add_node("parallelGateway", "GW-P2P-FULFIL", "Await goods and invoice", "LANE-P2P-SYSTEM",
+               x=1035, w=50, h=50)
+    m.add_node("parallelGateway", "GW-P2P-FULFILLED", "Goods and invoice in", "LANE-P2P-SYSTEM",
+               x=1600, w=50, h=50)
+    m.retarget("FLOW-P2P-008", "GW-P2P-FULFIL")
+    m.add_flow("FLOW-P2P-008B", "GW-P2P-FULFIL", "GW-P2P-RECEIVE-MERGE")
+    m.add_flow("FLOW-P2P-008C", "GW-P2P-FULFIL", "PUR-INV-001")
+    m.retarget("FLOW-P2P-012", "GW-P2P-FULFILLED")
+    m.retarget("FLOW-P2P-013", "GW-P2P-FULFILLED")
+    m.add_flow("FLOW-P2P-013B", "GW-P2P-FULFILLED", "GW-P2P-MATCH-MERGE")
+    m.document("PUR-INV-001", "The supplier invoice can be recorded as soon as the purchase order is "
+               "issued, while goods are still being received; the three-way match starts only when all "
+               "goods are received and the invoice is recorded.")
+
+
+def s18(m):  # O2C: NP-AND - an approved order is confirmed and delivered in parallel
+    m.add_node("parallelGateway", "GW-O2C-FULFIL", "Fulfil approved order", "LANE-O2C-ADMIN",
+               x=1040, w=50, h=50)
+    m.add_node("parallelGateway", "GW-O2C-FULFILLED", "Order confirmed and delivered", "LANE-O2C-ADMIN",
+               x=1650, w=50, h=50)
+    m.retarget("FLOW-O2C-008", "GW-O2C-FULFIL")
+    m.add_flow("FLOW-O2C-008B", "GW-O2C-FULFIL", "SAL-SO-005")
+    m.add_flow("FLOW-O2C-008C", "GW-O2C-FULFIL", "GW-O2C-DELIVERY-MERGE")
+    m.remove_flow("FLOW-O2C-010")
+    m.add_flow("FLOW-O2C-010B", "SAL-SO-005", "GW-O2C-FULFILLED")
+    m.retarget("FLOW-O2C-014", "GW-O2C-FULFILLED")
+    m.add_flow("FLOW-O2C-014B", "GW-O2C-FULFILLED", "SAL-INV-001")
+    m.document("SAL-SO-005", "The order confirmation is sent to the customer in parallel with delivery: "
+               "the warehouse may deliver an approved order before it is confirmed, and the sales "
+               "invoice waits until the order is both confirmed and fully delivered.")
+
+
+def s19(m):  # P2P: OR - quality inspection: accepted and/or rejected quantity after receiving goods
+    m.add_node("inclusiveGateway", "GW-P2P-INSPECTED", "Inspection result?", "LANE-P2P-ADMIN",
+               x=1195, w=50, h=50)
+    m.document("GW-P2P-INSPECTED", "Received goods are inspected line by line; a receipt can contain "
+               "accepted quantity, rejected quantity or both.")
+    m.add_node("inclusiveGateway", "GW-P2P-INSPECT-MERGE", "Inspection handled", "LANE-P2P-ADMIN",
+               x=1375, w=50, h=50)
+    m.rename("PUR-GR-002", "Post accepted quantity to stock")
+    m.add_node("userTask", "PUR-GR-003", "Return rejected quantity to supplier", "LANE-P2P-OPERATOR", x=1240)
+    m.document("PUR-GR-003", "Rejected quantity is not added to stock and stays open on the purchase "
+               "order; it is recorded on the goods receipt as returned to the supplier.")
+    m.retarget("FLOW-P2P-009", "GW-P2P-INSPECTED")
+    m.add_flow("FLOW-P2P-009A", "GW-P2P-INSPECTED", "PUR-GR-002")
+    m.rename_flow("FLOW-P2P-009A", "Accepted quantity", "acceptedQuantity > 0")
+    m.add_flow("FLOW-P2P-009B", "GW-P2P-INSPECTED", "PUR-GR-003")
+    m.rename_flow("FLOW-P2P-009B", "Rejected quantity", "rejectedQuantity > 0")
+    m.retarget("FLOW-P2P-010", "GW-P2P-INSPECT-MERGE")
+    m.add_flow("FLOW-P2P-010A", "PUR-GR-003", "GW-P2P-INSPECT-MERGE")
+    m.add_flow("FLOW-P2P-010B", "GW-P2P-INSPECT-MERGE", "GW-P2P-RECEIVED")
+
+
 SCENARIOS = {
     "S01": ("l2-procure-to-pay.bpmn", s01),
     "S02": ("l2-inventory-adjustment.bpmn", s02),
@@ -347,6 +439,12 @@ SCENARIOS = {
     "S11": ("l2-inventory-adjustment.bpmn", s11),
     "S12": ("l2-inventory-adjustment.bpmn", s12),
     "S13": ("l2-order-to-cash.bpmn", s13),
+    "S14": ("l2-order-to-cash.bpmn", s14),
+    "S15": ("l2-order-to-cash.bpmn", s15, s07),   # old model = S07's new model
+    "S16": ("l2-access-lifecycle.bpmn", s16),
+    "S17": ("l2-procure-to-pay.bpmn", s17),
+    "S18": ("l2-order-to-cash.bpmn", s18),
+    "S19": ("l2-procure-to-pay.bpmn", s19),
 }
 
 if __name__ == "__main__":
@@ -355,11 +453,16 @@ if __name__ == "__main__":
         src, out = Path(sys.argv[1]), Path(sys.argv[2])
     else:
         src, out = repo / "data/target_repo/docs/bpmn", repo / "data/bpmn/scenarios"
-    for sid, (fname, edit) in SCENARIOS.items():
+    for sid, (fname, edit, *base) in SCENARIOS.items():
         d = out / sid
         d.mkdir(parents=True, exist_ok=True)
-        Model(src / fname).write(d / "old.bpmn")
+        old = Model(src / fname)
+        for b in base:          # optional earlier change the scenario builds on
+            b(old)
+        old.write(d / "old.bpmn")
         m = Model(src / fname)
+        for b in base:
+            b(m)
         edit(m)
         m.write(d / "new.bpmn")
         print(f"{sid}: {fname} -> {d}")

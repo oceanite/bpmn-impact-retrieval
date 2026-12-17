@@ -73,7 +73,7 @@ def test_errors(pipe, bpmn_fixture):
 
 DEV = ["S01", "S02", "S03", "S04", "S05", "S06"]
 TEST = ["S07", "S08", "S09", "S10"]
-STRUCT = ["S11", "S12", "S13"]
+STRUCT = ["S11", "S12", "S13", "S14", "S15", "S16", "S17", "S18", "S19"]
 
 
 def test_real_scenarios_are_listed():

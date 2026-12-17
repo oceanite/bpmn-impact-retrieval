@@ -123,6 +123,30 @@ def test_parallel_nested_in_exclusive_is_np():
     assert labels(old, renamed(old, "B")) == ["NP-AND-U"]
 
 
+def test_parallel_after_an_activity_is_plain_and():
+    # X1 -> Z0 -> P1: an activity separates the two splits, so no invisible task is needed
+    old = model({"X1": "exclusiveGateway", "Z0": "userTask", "P1": "parallelGateway", "B": "userTask",
+                 "C": "userTask", "P2": "parallelGateway", "Z": "userTask", "X2": "exclusiveGateway"},
+                [("a", "X1", "Z0"), ("a2", "Z0", "P1"), ("b", "P1", "B"), ("c", "P1", "C"), ("d", "B", "P2"),
+                 ("e", "C", "P2"), ("f", "P2", "X2"), ("g", "X1", "Z"), ("h", "Z", "X2")])
+    assert labels(old, renamed(old, "B")) == ["AND-U"]
+
+
+def test_switch_to_a_merge_on_a_sibling_branch():
+    # outer XOR O1 with two plain branches; a new split in the first branch jumps to a new
+    # merge in the second branch
+    old = model({"O1": "exclusiveGateway", "A": "userTask", "B": "userTask", "C": "userTask",
+                 "D": "userTask", "O2": "exclusiveGateway"},
+                [("a", "O1", "A"), ("b", "A", "B"), ("c", "B", "O2"), ("d", "O1", "C"), ("e", "C", "D"),
+                 ("f", "D", "O2")])
+    new = model({"O1": "exclusiveGateway", "A": "userTask", "S": "exclusiveGateway", "B": "userTask",
+                 "C": "userTask", "M": "exclusiveGateway", "D": "userTask", "O2": "exclusiveGateway"},
+                [("a", "O1", "A"), ("b", "A", "S"), ("b2", "S", "B"), ("sw", "S", "M"), ("c", "B", "O2"),
+                 ("d", "O1", "C"), ("e", "C", "M"), ("e2", "M", "D"), ("f", "D", "O2")])
+    assert "SWI-I" in labels(old, new)
+    assert summary(classify_changes(diff_models(old, new), old, new))[0] == "SWI-I"
+
+
 def test_condition_depending_on_earlier_choice_is_nfc():
     nodes = {"G1": "exclusiveGateway", "A": "userTask", "B": "userTask", "G2": "exclusiveGateway",
              "W": "userTask", "G3": "exclusiveGateway", "C": "userTask", "D": "userTask"}
@@ -131,7 +155,7 @@ def test_condition_depending_on_earlier_choice_is_nfc():
              ("g", "G3", "C", "stockAvailable = true"), ("h", "G3", "D")]
     old = model(nodes, flows)
     new = model(nodes, flows[:6] + [("g", "G3", "C", "stockAvailable = true or backorder = true"), ("h", "G3", "D")])
-    assert labels(old, new) == ["XOR-U", "NFC-U"]
+    assert labels(old, new) == ["NFC-U", "XOR-U"]
 
 
 def test_deterministic_and_ignores_non_control_flow():

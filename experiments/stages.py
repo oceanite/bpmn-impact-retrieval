@@ -9,14 +9,15 @@ difference between consecutive rows is the contribution of that component:
     4  + field weights (BM25F)
     5  + role weights              (query roles weighted)
     6  + task context              (neighbour names, weight 0.3)
-    7  + LOSO-tuned k1, b          (k1=0.5, b=1.0)  = proposed method
+    7  + LOSO-tuned k1, b          (k1=0.5, b=1.0)
+    8  + migration path weight     (existing SQL migrations x0.5)  = proposed method
 
 An extra row runs the full method with the query built from the whole new model instead of
 the diff, to show the contribution of the change-based query.
 
 The second table groups the dev scenarios by structural change category; the category is the
 first label of `bpmn.structure.classify_changes` (not a hand-made list). A third table runs the
-methods on the structural-coverage split `struct` (S11-S13: SKIP-U, SKIP-D, REDO-D), which is
+methods on the structural-coverage split `struct` (S11-S18), which is
 not used for any tuning. The frozen test set (S07-S10) is never used.
 
 Usage (repo root):  python experiments/stages.py [--latex]
@@ -42,6 +43,7 @@ def structure_of(pipe: ImpactPipeline, scenario_id: str) -> str:
     labels = pipe.run_scenario(scenario_id, k=1).structure_labels
     return labels[0] if labels else "-"
 
+PROPOSED = "+ migration path weight (proposed)"
 COMMON = {"preprocessing": {"use_synonyms": False, "use_translation": False},
           "query": {"source": "diff"}}
 
@@ -51,12 +53,15 @@ def stages(base: dict) -> list[tuple[str, str, dict]]:
     roles = {r: w for r, w in base["query"]["weights"].items() if r != "task_context"}
     flat_f = {f: 1.0 for f in fields}
     flat_r = {r: 1.0 for r in roles}
-    p0 = {"retrieval": {"bm25": {"k1": 1.5, "b": 0.75}}, "query": {"weights": {"task_context": 0.0}}}
+    no_path = {p: 1.0 for p in base["retrieval"].get("path_weights") or {}}
+    p0 = {"retrieval": {"bm25": {"k1": 1.5, "b": 0.75}, "path_weights": no_path},
+          "query": {"weights": {"task_context": 0.0}}}
     okapi = deep_merge(p0, {"retrieval": {"field_weights": flat_f}, "query": {"weights": flat_r}})
     bm25f = deep_merge(p0, {"query": {"weights": flat_r}})
     roles_on = p0
     tc = deep_merge(p0, {"query": {"weights": {"task_context": 0.3}}})
     tuned = deep_merge(tc, {"retrieval": {"bm25": {"k1": 0.5, "b": 1.0}}})
+    paths = deep_merge(tuned, {"retrieval": {"path_weights": base["retrieval"].get("path_weights") or {}}})
     return [
         ("Keyword baseline", "keyword", p0),
         ("TF-IDF baseline", "tfidf", p0),
@@ -64,8 +69,9 @@ def stages(base: dict) -> list[tuple[str, str, dict]]:
         ("+ field weights (BM25F)", "bm25", bm25f),
         ("+ role weights", "bm25", roles_on),
         ("+ task context", "bm25", tc),
-        ("+ tuned k1, b (proposed)", "bm25", tuned),
-        ("proposed, query = whole new model", "bm25", deep_merge(tuned, {"query": {"source": "new_model"}})),
+        ("+ tuned k1, b", "bm25", tuned),
+        (PROPOSED, "bm25", paths),
+        ("proposed, query = whole new model", "bm25", deep_merge(paths, {"query": {"source": "new_model"}})),
     ]
 
 
@@ -102,7 +108,7 @@ def main() -> int:
         if "whole new model" not in r[0]:
             prev = r[3]
 
-    proposed, whole, okapi = (per_scn["+ tuned k1, b (proposed)"], per_scn["proposed, query = whole new model"],
+    proposed, whole, okapi = (per_scn[PROPOSED], per_scn["proposed, query = whole new model"],
                               per_scn["Okapi BM25"])
     print("\n## F1@5 per structural category (proposed method)\n")
     print("| Category | Scenarios | Okapi BM25 file | Proposed file | Whole-model query file | Proposed function |")
@@ -132,7 +138,7 @@ def main() -> int:
     sids = split_scenarios(ImpactPipeline(cfg=base), "struct")
     if sids:
         sp = {s: structure_of(ImpactPipeline(cfg=base), s) for s in sids}
-        chosen = {"Keyword baseline", "TF-IDF baseline", "+ role weights", "+ tuned k1, b (proposed)",
+        chosen = {"Keyword baseline", "TF-IDF baseline", "+ role weights", "+ tuned k1, b", PROPOSED,
                   "proposed, query = whole new model"}
         print(f"\n## Structural-coverage split ({', '.join(f'{s} {sp[s]}' for s in sids)}), k = 5\n")
         print("| Method | File P | File R | File F1 | File MRR | Fn F1 | " + " | ".join(f"{s} file F1" for s in sids) + " |")

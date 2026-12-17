@@ -19,7 +19,7 @@ def make_retriever(method: str, cfg: Mapping) -> Retriever:
     if method == "bm25":
         bm = r.get("bm25", {})
         return BM25Retriever(analyzer, k1=bm.get("k1", 1.5), b=bm.get("b", 0.75),
-                             field_weights=r.get("field_weights"))
+                             field_weights=r.get("field_weights"), path_weights=r.get("path_weights"))
     if method == "keyword":
         return KeywordRetriever()
     if method == "tfidf":

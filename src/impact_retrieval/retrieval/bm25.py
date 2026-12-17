@@ -10,10 +10,14 @@ For document d and term t::
 ``q_t`` is the summed weight of t over the query parts. With all field weights 1 and all
 query weights 1 this is plain Okapi BM25. Evidence splits each term's contribution over
 fields in proportion to ``w_f * tf_f``.
+
+``path_weights`` optionally multiplies the score of documents whose path matches a glob
+pattern (first match wins), e.g. ``{"backend/migrations/*": 0.5}``; empty by default.
 """
 from __future__ import annotations
 
 import math
+from fnmatch import fnmatchcase
 from collections import defaultdict
 from typing import Mapping, Sequence
 
@@ -26,11 +30,15 @@ class BM25Retriever(Retriever):
     name = "bm25"
 
     def __init__(self, analyzer: Analyzer, k1: float = 1.5, b: float = 0.75,
-                 field_weights: Mapping[str, float] | None = None):
+                 field_weights: Mapping[str, float] | None = None,
+                 path_weights: Mapping[str, float] | None = None):
         if k1 < 0 or not 0 <= b <= 1:
             raise ValueError("BM25 needs k1 >= 0 and 0 <= b <= 1")
         self.analyzer, self.k1, self.b = analyzer, float(k1), float(b)
         self.field_weights = {f: float(w) for f, w in (field_weights or {}).items()}
+        self.path_weights = [(str(g), float(w)) for g, w in (path_weights or {}).items()]
+        if any(w < 0 for _, w in self.path_weights):
+            raise ValueError("path weights must be >= 0")
 
     def _w(self, field: str) -> float:
         return self.field_weights.get(field, 1.0)
@@ -56,6 +64,7 @@ class BM25Retriever(Retriever):
         n = len(self.docs)
         self.avg_len = (sum(self.doc_len) / n) if n else 0.0
         self.idf = {t: math.log(1 + (n - len(p) + 0.5) / (len(p) + 0.5)) for t, p in self.postings.items()}
+        self.prior = [next((w for g, w in self.path_weights if fnmatchcase(d.path, g)), 1.0) for d in self.docs]
         return self
 
     def search(self, query: Query, k: int = 10) -> list[SearchResult]:
@@ -70,7 +79,7 @@ class BM25Retriever(Retriever):
                 s = q_w * idf * wtf * (self.k1 + 1) / (wtf + norm)
                 scores[i] += s
                 for field, part in sorted(by_field.items()):
-                    evidence[i].append(Evidence(term, field, s * part / wtf))
-        scored = [(s, self.docs[i], tuple(sorted(evidence[i], key=lambda e: (-e.contribution, e.term, e.field))))
+                    evidence[i].append(Evidence(term, field, s * part / wtf * self.prior[i]))
+        scored = [(s * self.prior[i], self.docs[i], tuple(sorted(evidence[i], key=lambda e: (-e.contribution, e.term, e.field))))
                   for i, s in scores.items()]
         return rank(scored, k)
