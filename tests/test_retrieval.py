@@ -99,3 +99,15 @@ def test_make_retriever_from_config(cfg):
     assert isinstance(make_retriever("tfidf", cfg), TfidfRetriever)
     with pytest.raises(ValueError):
         make_retriever("nope", cfg)
+
+
+def test_bm25_path_weights_damp_matching_documents():
+    mig = CodeDocument(doc_id="m", path="backend/migrations/001.up.sql", function="", kind="migration",
+                       language="sql", start_line=1, end_line=1, fields={"body": "payment"})
+    code = CodeDocument(doc_id="c", path="backend/finance/store.go", function="Pay", kind="function",
+                        language="go", start_line=1, end_line=1, fields={"body": "payment"})
+    plain = BM25Retriever(ANALYZER).index([mig, code]).search(q("payment"), 2)
+    damped = BM25Retriever(ANALYZER, path_weights={"backend/migrations/*": 0.5}).index([mig, code]).search(q("payment"), 2)
+    assert plain[0].score == plain[1].score
+    assert damped[0].document.path == "backend/finance/store.go"
+    assert abs(damped[1].score - 0.5 * plain[0].score) < 1e-9

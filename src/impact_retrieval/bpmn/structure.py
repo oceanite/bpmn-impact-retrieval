@@ -14,8 +14,9 @@ Rules (deterministic, graph-only, no names are read):
   - a diverging gateway G, with the activity right after G or right before the join
     that closes its branch                          -> the gateway relation of G
     (exclusive / event-based -> ``XOR``, parallel -> ``AND``, inclusive -> ``OR``,
-    complex -> ``XOR``); if G is parallel/inclusive and itself sits in a branch of an
-    exclusive split, the label is ``NP-AND`` / ``NP-OR``
+    complex -> ``XOR``); if G is parallel/inclusive and follows an exclusive split
+    directly, with no activity between the two splits (the stacked case that needs an
+    invisible non-prime task), the label is ``NP-AND`` / ``NP-OR``
   - if the branch is the loop-back path of a cycle (from a split after the repeated part
     to a join before it) -> ``REDO``
   - if the same split also has an empty branch to the join the activity's branch ends in,
@@ -26,7 +27,8 @@ Rules (deterministic, graph-only, no names are read):
 
   - J lies upstream of S (it can reach S)               -> ``REDO``
   - J is the join every branch of S leads to             -> ``SKIP``
-  - otherwise (J closes a different branch)              -> ``SWI``
+  - J closes the block of another split, or lies on another branch of a split that
+    encloses S (S and J cannot reach each other)          -> ``SWI``
 
   any other changed sequence flow is ``SEQ``, or the relation of the split it leaves.
 
@@ -157,8 +159,8 @@ class _Graph:
 def _relation(g: _Graph, split: str) -> str:
     rel = _RELATION.get(g.type_of(split), "XOR")
     if rel in ("AND", "OR"):
-        outer = g.walk(split, back=True)
-        if outer and g.is_split(outer) and _RELATION.get(g.type_of(outer)) == "XOR":
+        preds = g.inc.get(split, ())
+        if len(preds) == 1 and g.is_split(preds[0]) and _RELATION.get(g.type_of(preds[0])) == "XOR":
             return f"NP-{rel}"
     return rel
 
@@ -175,9 +177,15 @@ def _branch_kind(g: _Graph, split: str, join: str) -> str:
         return "CLOSE"
     if g.reaches(join, split):
         return "BACK"
-    closes_other = any(other != split and g.is_split(other) and not g.reaches(join, other)
-                       and g.join_of(other) == join for other in sorted(g.out))
-    return "CROSS" if closes_other else "OTHER"
+    splits = [n for n in sorted(g.out) if n != split and g.is_split(n)]
+    closes_other = any(not g.reaches(join, o) and g.join_of(o) == join for o in splits)
+    # join on a sibling branch of an enclosing split: neither end reaches the other, and the
+    # split keeps a forward exit of its own without this flow (otherwise the flow is simply
+    # how its branch, e.g. a loop, leaves towards the enclosing join)
+    own = g.join_of(split)
+    sibling = (own is not None and not g.reaches(own, split) and not g.reaches(split, join)
+               and any(g.reaches(o, split) and g.reaches(o, join) for o in splits))
+    return "CROSS" if closes_other or sibling else "OTHER"
 
 
 def _flow_category(g: _Graph, source: str | None, target: str | None) -> str:
@@ -271,7 +279,8 @@ def summary(changes: list[StructuralChange]) -> list[str]:
     SWI paths and NFC conditions) are always kept. A change made of flows alone keeps them all.
     """
     if not any(c.element_type != "sequenceFlow" for c in changes):
-        keep = changes
+        # flows only: the structural cases come first, then plain position labels
+        keep = sorted(changes, key=lambda c: c.category not in ("NFC", "SKIP", "REDO", "SWI"))
     else:
         keep = [c for c in changes if c.element_type != "sequenceFlow"
                 or c.category in ("SKIP", "REDO", "SWI", "NFC")]

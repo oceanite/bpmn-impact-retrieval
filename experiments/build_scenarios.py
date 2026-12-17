@@ -1,4 +1,4 @@
-"""Rebuild the evaluation scenarios S01-S15 in data/bpmn/scenarios/.
+"""Rebuild the evaluation scenarios S01-S18 in data/bpmn/scenarios/.
 
 Each scenario starts from one of Simple-ERP's English level-2 models
 (data/target_repo/docs/bpmn, verified at commit c76a313) and applies a scripted
@@ -354,6 +354,56 @@ def s15(m):  # O2C (on top of S07): NFC - partial delivery only if a backorder w
                "with a single delivery.")
 
 
+def s16(m):  # ACC: SWI-I - an invitation for a registered e-mail switches to the password-reset branch
+    m.add_node("exclusiveGateway", "GW-AUTH-USER-EXISTS", "Email already registered?", "LANE-AUTH-SYSTEM",
+               x=395, w=50, h=50)
+    m.document("GW-AUTH-USER-EXISTS", "An invitation for an e-mail address that already belongs to a "
+               "registered user does not create a second account; the existing user receives a password "
+               "reset instead.")
+    m.add_node("exclusiveGateway", "GW-AUTH-RESET-MERGE", "Prepare password reset", "LANE-AUTH-SYSTEM",
+               x=330, w=50, h=50)
+    m.retarget("FLOW-AUTH-004", "GW-AUTH-USER-EXISTS")
+    m.add_flow("FLOW-AUTH-004A", "GW-AUTH-USER-EXISTS", "AUTH-USR-002")
+    m.rename_flow("FLOW-AUTH-004A", "New user", "userExists = false")
+    m.retarget("FLOW-AUTH-009", "GW-AUTH-RESET-MERGE")
+    m.add_flow("FLOW-AUTH-009A", "GW-AUTH-RESET-MERGE", "AUTH-PWD-002")
+    m.add_flow("FLOW-AUTH-015", "GW-AUTH-USER-EXISTS", "GW-AUTH-RESET-MERGE")
+    m.rename_flow("FLOW-AUTH-015", "Already registered", "userExists = true")
+
+
+def s17(m):  # P2P: AND - the supplier invoice is recorded in parallel with the goods receipts
+    m.add_node("parallelGateway", "GW-P2P-FULFIL", "Await goods and invoice", "LANE-P2P-SYSTEM",
+               x=1035, w=50, h=50)
+    m.add_node("parallelGateway", "GW-P2P-FULFILLED", "Goods and invoice in", "LANE-P2P-SYSTEM",
+               x=1600, w=50, h=50)
+    m.retarget("FLOW-P2P-008", "GW-P2P-FULFIL")
+    m.add_flow("FLOW-P2P-008B", "GW-P2P-FULFIL", "GW-P2P-RECEIVE-MERGE")
+    m.add_flow("FLOW-P2P-008C", "GW-P2P-FULFIL", "PUR-INV-001")
+    m.retarget("FLOW-P2P-012", "GW-P2P-FULFILLED")
+    m.retarget("FLOW-P2P-013", "GW-P2P-FULFILLED")
+    m.add_flow("FLOW-P2P-013B", "GW-P2P-FULFILLED", "GW-P2P-MATCH-MERGE")
+    m.document("PUR-INV-001", "The supplier invoice can be recorded as soon as the purchase order is "
+               "issued, while goods are still being received; the three-way match starts only when all "
+               "goods are received and the invoice is recorded.")
+
+
+def s18(m):  # O2C: NP-AND - an approved order is confirmed and delivered in parallel
+    m.add_node("parallelGateway", "GW-O2C-FULFIL", "Fulfil approved order", "LANE-O2C-ADMIN",
+               x=1040, w=50, h=50)
+    m.add_node("parallelGateway", "GW-O2C-FULFILLED", "Order confirmed and delivered", "LANE-O2C-ADMIN",
+               x=1650, w=50, h=50)
+    m.retarget("FLOW-O2C-008", "GW-O2C-FULFIL")
+    m.add_flow("FLOW-O2C-008B", "GW-O2C-FULFIL", "SAL-SO-005")
+    m.add_flow("FLOW-O2C-008C", "GW-O2C-FULFIL", "GW-O2C-DELIVERY-MERGE")
+    m.remove_flow("FLOW-O2C-010")
+    m.add_flow("FLOW-O2C-010B", "SAL-SO-005", "GW-O2C-FULFILLED")
+    m.retarget("FLOW-O2C-014", "GW-O2C-FULFILLED")
+    m.add_flow("FLOW-O2C-014B", "GW-O2C-FULFILLED", "SAL-INV-001")
+    m.document("SAL-SO-005", "The order confirmation is sent to the customer in parallel with delivery: "
+               "the warehouse may deliver an approved order before it is confirmed, and the sales "
+               "invoice waits until the order is both confirmed and fully delivered.")
+
+
 SCENARIOS = {
     "S01": ("l2-procure-to-pay.bpmn", s01),
     "S02": ("l2-inventory-adjustment.bpmn", s02),
@@ -370,6 +420,9 @@ SCENARIOS = {
     "S13": ("l2-order-to-cash.bpmn", s13),
     "S14": ("l2-order-to-cash.bpmn", s14),
     "S15": ("l2-order-to-cash.bpmn", s15, s07),   # old model = S07's new model
+    "S16": ("l2-access-lifecycle.bpmn", s16),
+    "S17": ("l2-procure-to-pay.bpmn", s17),
+    "S18": ("l2-order-to-cash.bpmn", s18),
 }
 
 if __name__ == "__main__":

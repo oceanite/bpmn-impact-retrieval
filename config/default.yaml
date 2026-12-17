@@ -159,6 +159,11 @@ retrieval:
     config: 1.0
     test: 2.0
     body: 1.0
+  # Score multiplier by path glob (BM25 only; first match wins). Existing SQL migrations
+  # never belong to an answer key (schema changes go into new migration files), so they
+  # are damped. Set a pattern to 1.0 to switch it off.
+  path_weights:
+    "backend/migrations/*": 0.5
 
 evaluation:
   k_values: [1, 3, 5, 10]
@@ -169,7 +174,7 @@ evaluation:
   splits:
     dev: [S01, S02, S03, S04, S05, S06]
     test: [S07, S08, S09, S10]
-    # Structural-coverage split (2026-12-17): SKIP-U, SKIP-D, REDO-D, XOR-I, NFC-U. Answer key is a
+    # Structural-coverage split (2026-12-17): SKIP-U/D, REDO-D, XOR-I, NFC-U, SWI-I, AND-U, NP-AND-U. Answer key is a
     # proposal until the team verifies it against the code; not used for tuning.
-    struct: [S11, S12, S13, S14, S15]
+    struct: [S11, S12, S13, S14, S15, S16, S17, S18]
   default_split: dev        # used by experiments/run_eval.py and the website
