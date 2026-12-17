@@ -99,7 +99,8 @@ gateway paralel/inklusif sebagai bagian dari perubahan bisnis, karena model asli
 Level fungsi, test set: proposed 0.468 (terbaik, sama dengan BM25F), Okapi 0.429, keyword 0.199.
 
 Cara membaca hasil ini:
-- Metode kita selalu jauh di atas keyword dan di atas TF-IDF.
+- Rata-rata metode kita di atas keyword dan TF-IDF di ketiga split. Per skenario tidak selalu: S20 sama
+  dengan keyword (0.250).
 - Query dari diff adalah kontribusi paling kuat: tanpa diff, F1@5 turun hampir separuh di dev dan test.
 - Di test set, Okapi BM25 polos sedikit lebih tinggi di level file. Bobot field dan parameter hasil tuning
   sebagian terlalu menyesuaikan diri dengan 6 skenario dev.
@@ -139,9 +140,28 @@ Paper 10 halaman, compile tanpa error.
 
 ---
 
-## 7. Repo
+## 7. Riwayat PR
 
-- Semua pekerjaan sudah ada di `main` lewat PR #9–#15 dan PR terakhir untuk S20 (178 test lulus).
+| PR | Isi |
+|---|---|
+| #9 | Evaluasi per tahap, ablation, LOSO, opsi `query.source`, diagram workflow |
+| #10 | Klasifikasi struktur, role `condition` dan `flow_context`, skenario S11–S13 |
+| #11 | Skenario S14–S19 (XOR-I, NFC, SWI, AND, NP-AND, OR), bobot file migrasi |
+| #12 | `coverage.py`, alat verifikasi ground truth, Cohen's kappa |
+| #13 | Penguncian `k1 = 0.5`, `b = 1.0` di config |
+| #14 | Evaluasi test set sekali jalan (S07–S10) |
+| #15 | Analisis minggu ke-14 (ablation field, sinonim, error) dan dokumen ini |
+| #16 | Skenario S20 (NP-OR), status ground truth terverifikasi, bobot migrasi disetujui |
+
+---
+
+## 8. Repo
+
+- Semua pekerjaan sudah ada di `main` (merge terakhir: PR #16, `fcdb098`); 178 test lulus.
+- Branch yang sudah di-merge dan bisa dihapus: `feat/test-set-results`, `feat/scenario-np-or`.
+- Branch lama lain di GitHub (`docs/gt-review`, `docs/report-outline`, `feat/task-context`,
+  `feat/web-download`, `feat/web-ui-polish`) belum dicek dan sengaja tidak disentuh.
+- Formulir verifikasi `docs/verification/answer_key_review.csv` berisi 62 baris S11–S20, masih kosong.
 
 Script penting:
 
@@ -156,7 +176,7 @@ Script penting:
 
 ---
 
-## 8. Sisa pekerjaan
+## 9. Sisa pekerjaan
 
 Sudah diputuskan tim (17 Des 2026): ground truth S11–S20 diverifikasi terhadap kode, dan bobot file migrasi
 (×0.5) disetujui. Formulir `docs/verification/answer_key_review.csv` tidak diisi, jadi paper tidak melaporkan
