@@ -36,7 +36,7 @@
 </section>
 
 <section>
-  <h2>Mean over {{ per_scenario|length }} scenarios <span class="sub">{{ split }} · k = {{ k }} · {{ level }} level</span></h2>
+  <h2>Mean over {{ per_scenario|length }} scenarios <span class="sub">({{ split }}) · k = {{ k }} · {{ level }} level</span></h2>
   {% if split != 'dev' %}<p class="error">The test set (S07–S10) is frozen: look at it only for the final evaluation, never while tuning.</p>{% endif %}
   {% set best_f1 = summary|map(attribute='f1')|max %}
   <div class="stats">

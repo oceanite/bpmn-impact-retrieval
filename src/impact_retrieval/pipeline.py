@@ -23,7 +23,7 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Callable, Mapping, Sequence, TypeVar
 
-from .bpmn import diff_models, parse_bpmn
+from .bpmn import BpmnModel, diff_models, parse_bpmn
 from .code import ArchiveError, extract_corpus, safe_extract_zip
 from .config import load_config, resolve_path
 from .query import build_query
@@ -130,7 +130,16 @@ class ImpactPipeline:
         method = method or self.cfg["retrieval"].get("method", "bm25")
         k = int(k or self.cfg["retrieval"].get("top_k", 10))
         old_model, new_model = parse_bpmn(old), parse_bpmn(new)
-        diff = diff_models(old_model, new_model)
+        source = self.cfg.get("query", {}).get("source", "diff")
+        if source == "diff":
+            diff = diff_models(old_model, new_model)
+        elif source == "new_model":
+            # Ablation: ignore the old model and treat every element of the new model as added,
+            # so the query covers the whole new model instead of only what changed.
+            old_model = BpmnModel({})
+            diff = diff_models(old_model, new_model)
+        else:
+            raise ValueError(f"unknown query.source {source!r}; choose 'diff' or 'new_model'")
         retriever = self.retriever(method)          # indexing is excluded from latency
 
         start = time.perf_counter()

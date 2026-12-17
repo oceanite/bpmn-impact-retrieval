@@ -47,6 +47,23 @@ def test_overrides_reach_the_retriever(cfg, bpmn_fixture):
     assert p.retriever("bm25").k1 == 0.9 and p.retriever("bm25").b == 0.3
 
 
+def test_query_source_new_model_ignores_the_old_model(cfg, bpmn_fixture):
+    from impact_retrieval.config import deep_merge
+    p = ImpactPipeline(cfg=deep_merge(cfg, {"query": {"source": "new_model"}}))
+    full = p.run(bpmn_fixture("order_old.bpmn"), bpmn_fixture("order_new.bpmn"))
+    # every element of the new model counts as added, so the old model makes no difference
+    same = p.run(bpmn_fixture("order_new.bpmn"), bpmn_fixture("order_new.bpmn"))
+    assert full.changes and all(c.change_type.value == "added" for c in full.changes)
+    assert [r.to_dict() for r in full.results] == [r.to_dict() for r in same.results]
+    from impact_retrieval.bpmn import parse_bpmn
+    nodes = {el.name for el in parse_bpmn(bpmn_fixture("order_new.bpmn"))
+             if el.name and (el.is_flow_node or el.type == "participant")}
+    assert nodes == {p.text for p in full.query.parts if p.role == "name"}
+    with pytest.raises(ValueError):
+        ImpactPipeline(cfg=deep_merge(cfg, {"query": {"source": "nope"}})).run(
+            bpmn_fixture("order_old.bpmn"), bpmn_fixture("order_new.bpmn"))
+
+
 def test_errors(pipe, bpmn_fixture):
     with pytest.raises(ValueError):
         pipe.run(bpmn_fixture("order_old.bpmn"), bpmn_fixture("order_new.bpmn"), method="nope")
