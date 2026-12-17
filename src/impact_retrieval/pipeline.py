@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Callable, Mapping, Sequence, TypeVar
 
 from .bpmn import BpmnModel, diff_models, parse_bpmn
+from .bpmn.structure import classify_changes
 from .code import ArchiveError, extract_corpus, safe_extract_zip
 from .config import load_config, resolve_path
 from .query import build_query
@@ -151,8 +152,9 @@ class ImpactPipeline:
                   **({"k1": self.cfg["retrieval"]["bm25"]["k1"], "b": self.cfg["retrieval"]["bm25"]["b"],
                       "field_weights": self.cfg["retrieval"].get("field_weights")}
                      if method == "bm25" else {})}
+        structure = tuple(classify_changes(diff, old_model, new_model))
         return ImpactReport(method=method, query=query, results=tuple(results), changes=diff,
-                            latency_ms=latency_ms, params=params)
+                            latency_ms=latency_ms, params=params, structure=structure)
 
     def scenario_dir(self, scenario_id: str) -> Path:
         d = resolve_path(self.cfg, "scenarios") / scenario_id

@@ -25,6 +25,7 @@ def test_mapping_form_lists_scenarios():
 
 def test_mapping_with_scenario():
     r = client.post("/", data={"scenario": "S03", "method": "bm25"})
+    assert "Structural change category" in r.text and "XOR-D" in r.text
     assert r.status_code == 200 and "Detected changes" in r.text and "CreateDelivery" in r.text
 
 
