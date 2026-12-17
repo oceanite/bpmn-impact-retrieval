@@ -119,3 +119,10 @@ S18,frontend/features/sales/delivery-panel.tsx,DeliveryPanel
 S18,frontend/features/sales/sales-order-panel.tsx,SalesOrderPanel
 S18,api/openapi.yaml,
 S18,backend/test/integration/operations_test.go,TestDeliveryRequiresOrderConfirmation
+S19,backend/internal/purchasing/adapter/postgres/store.go,CreateReceipt
+S19,backend/internal/purchasing/adapter/postgres/store.go,PostReceipt
+S19,backend/internal/purchasing/adapter/postgres/store.go,ReverseReceipt
+S19,backend/internal/purchasing/application/service.go,ReceiptLineInput
+S19,frontend/features/purchasing/goods-receipt-panel.tsx,GoodsReceiptPanel
+S19,api/openapi.yaml,
+S19,backend/test/integration/operations_test.go,TestP2PPartialReceiptPostsImmutableSourceLinkedLedger

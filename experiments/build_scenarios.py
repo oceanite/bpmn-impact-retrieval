@@ -1,4 +1,4 @@
-"""Rebuild the evaluation scenarios S01-S18 in data/bpmn/scenarios/.
+"""Rebuild the evaluation scenarios S01-S19 in data/bpmn/scenarios/.
 
 Each scenario starts from one of Simple-ERP's English level-2 models
 (data/target_repo/docs/bpmn, verified at commit c76a313) and applies a scripted
@@ -404,6 +404,27 @@ def s18(m):  # O2C: NP-AND - an approved order is confirmed and delivered in par
                "invoice waits until the order is both confirmed and fully delivered.")
 
 
+def s19(m):  # P2P: OR - quality inspection: accepted and/or rejected quantity after receiving goods
+    m.add_node("inclusiveGateway", "GW-P2P-INSPECTED", "Inspection result?", "LANE-P2P-ADMIN",
+               x=1195, w=50, h=50)
+    m.document("GW-P2P-INSPECTED", "Received goods are inspected line by line; a receipt can contain "
+               "accepted quantity, rejected quantity or both.")
+    m.add_node("inclusiveGateway", "GW-P2P-INSPECT-MERGE", "Inspection handled", "LANE-P2P-ADMIN",
+               x=1375, w=50, h=50)
+    m.rename("PUR-GR-002", "Post accepted quantity to stock")
+    m.add_node("userTask", "PUR-GR-003", "Return rejected quantity to supplier", "LANE-P2P-OPERATOR", x=1240)
+    m.document("PUR-GR-003", "Rejected quantity is not added to stock and stays open on the purchase "
+               "order; it is recorded on the goods receipt as returned to the supplier.")
+    m.retarget("FLOW-P2P-009", "GW-P2P-INSPECTED")
+    m.add_flow("FLOW-P2P-009A", "GW-P2P-INSPECTED", "PUR-GR-002")
+    m.rename_flow("FLOW-P2P-009A", "Accepted quantity", "acceptedQuantity > 0")
+    m.add_flow("FLOW-P2P-009B", "GW-P2P-INSPECTED", "PUR-GR-003")
+    m.rename_flow("FLOW-P2P-009B", "Rejected quantity", "rejectedQuantity > 0")
+    m.retarget("FLOW-P2P-010", "GW-P2P-INSPECT-MERGE")
+    m.add_flow("FLOW-P2P-010A", "PUR-GR-003", "GW-P2P-INSPECT-MERGE")
+    m.add_flow("FLOW-P2P-010B", "GW-P2P-INSPECT-MERGE", "GW-P2P-RECEIVED")
+
+
 SCENARIOS = {
     "S01": ("l2-procure-to-pay.bpmn", s01),
     "S02": ("l2-inventory-adjustment.bpmn", s02),
@@ -423,6 +444,7 @@ SCENARIOS = {
     "S16": ("l2-access-lifecycle.bpmn", s16),
     "S17": ("l2-procure-to-pay.bpmn", s17),
     "S18": ("l2-order-to-cash.bpmn", s18),
+    "S19": ("l2-procure-to-pay.bpmn", s19),
 }
 
 if __name__ == "__main__":
