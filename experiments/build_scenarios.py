@@ -1,4 +1,4 @@
-"""Rebuild the evaluation scenarios S01-S13 in data/bpmn/scenarios/.
+"""Rebuild the evaluation scenarios S01-S15 in data/bpmn/scenarios/.
 
 Each scenario starts from one of Simple-ERP's English level-2 models
 (data/target_repo/docs/bpmn, verified at commit c76a313) and applies a scripted
@@ -218,6 +218,9 @@ class Model:
     def drop_default(self, gateway_id):
         self.el(gateway_id).attrib.pop("default", None)
 
+    def move_x(self, id_, x):
+        self.shape(id_).find(DC + "Bounds").set("x", str(x))
+
     def write(self, path):
         ET.indent(self.tree, space="  ")
         self.tree.write(path, encoding="UTF-8", xml_declaration=True)
@@ -333,6 +336,24 @@ def s13(m):  # O2C: REDO-D - no partial customer payments; the payment loop is r
                "leaves the invoice fully paid.")
 
 
+def s14(m):  # O2C: XOR-I - notify the customer when the sales order is rejected
+    m.move_x("O2C-END-REJECTED", 1240)
+    m.add_node("serviceTask", "SAL-SO-007", "Send order rejection notice", "LANE-O2C-SYSTEM", x=1060)
+    m.document("SAL-SO-007", "Send the rejection reason to the customer as an order rejection "
+               "notice and record that the customer was notified of the rejected sales order.")
+    m.retarget("FLOW-O2C-009", "SAL-SO-007")
+    m.add_flow("FLOW-O2C-009A", "SAL-SO-007", "O2C-END-REJECTED")
+    m.add_message_flow("MSG-O2C-006", "SAL-SO-007", "PART-O2C-CUSTOMER", "Order rejection notice")
+
+
+def s15(m):  # O2C (on top of S07): NFC - partial delivery only if a backorder was accepted earlier
+    m.rename_flow("FLOW-O2C-013", "Remaining quantity, backorder accepted",
+                  "allGoodsDelivered = false and backorderAccepted = true")
+    m.document("GW-O2C-DELIVERED", "A sales order may be delivered in parts only when the customer "
+               "accepted a backorder at the stock check; any other order must be delivered in full "
+               "with a single delivery.")
+
+
 SCENARIOS = {
     "S01": ("l2-procure-to-pay.bpmn", s01),
     "S02": ("l2-inventory-adjustment.bpmn", s02),
@@ -347,6 +368,8 @@ SCENARIOS = {
     "S11": ("l2-inventory-adjustment.bpmn", s11),
     "S12": ("l2-inventory-adjustment.bpmn", s12),
     "S13": ("l2-order-to-cash.bpmn", s13),
+    "S14": ("l2-order-to-cash.bpmn", s14),
+    "S15": ("l2-order-to-cash.bpmn", s15, s07),   # old model = S07's new model
 }
 
 if __name__ == "__main__":
@@ -355,11 +378,16 @@ if __name__ == "__main__":
         src, out = Path(sys.argv[1]), Path(sys.argv[2])
     else:
         src, out = repo / "data/target_repo/docs/bpmn", repo / "data/bpmn/scenarios"
-    for sid, (fname, edit) in SCENARIOS.items():
+    for sid, (fname, edit, *base) in SCENARIOS.items():
         d = out / sid
         d.mkdir(parents=True, exist_ok=True)
-        Model(src / fname).write(d / "old.bpmn")
+        old = Model(src / fname)
+        for b in base:          # optional earlier change the scenario builds on
+            b(old)
+        old.write(d / "old.bpmn")
         m = Model(src / fname)
+        for b in base:
+            b(m)
         edit(m)
         m.write(d / "new.bpmn")
         print(f"{sid}: {fname} -> {d}")

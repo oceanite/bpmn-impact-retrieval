@@ -249,9 +249,11 @@ def classify_changes(diff: BpmnDiff, old: BpmnModel, new: BpmnModel) -> list[Str
             cat = _flow_category(_Graph(m, frozenset({el.id})), el.source, el.target)
             if cat == "SEQ" and change.old is not None and change.change_type is ChangeType.MODIFIED:
                 cat = _flow_category(_Graph(old, frozenset({el.id})), change.old.source, change.old.target)
-        out.append(StructuralChange(el.id, el.type, el.name, cat, _KIND[change.change_type]))
+        # NFC is the more specific reading of a flow whose condition depends on an earlier
+        # choice, so it is listed before the flow's position label
         if el.type == "sequenceFlow" and _condition_changed(change) and _is_nfc(g, el.source, el.condition):
             out.append(StructuralChange(el.id, el.type, el.name, "NFC", _KIND[change.change_type]))
+        out.append(StructuralChange(el.id, el.type, el.name, cat, _KIND[change.change_type]))
     return out
 
 

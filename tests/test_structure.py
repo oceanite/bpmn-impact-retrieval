@@ -131,7 +131,7 @@ def test_condition_depending_on_earlier_choice_is_nfc():
              ("g", "G3", "C", "stockAvailable = true"), ("h", "G3", "D")]
     old = model(nodes, flows)
     new = model(nodes, flows[:6] + [("g", "G3", "C", "stockAvailable = true or backorder = true"), ("h", "G3", "D")])
-    assert labels(old, new) == ["XOR-U", "NFC-U"]
+    assert labels(old, new) == ["NFC-U", "XOR-U"]
 
 
 def test_deterministic_and_ignores_non_control_flow():
