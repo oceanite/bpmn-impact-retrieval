@@ -1,6 +1,6 @@
 # S17: Record the supplier invoice in parallel with the goods receipts
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** AND-U (the changed task follows a parallel split directly; an activity,
   "Issue purchase order", separates that split from the exclusive "Request approved?" split)
 - **Process:** Procure-to-Pay (`l2-procure-to-pay.bpmn`)

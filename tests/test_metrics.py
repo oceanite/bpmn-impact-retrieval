@@ -63,5 +63,5 @@ def test_load_ground_truth(tmp_path):
 def test_real_ground_truth_file_loads():
     from conftest import REPO_ROOT
     gt = load_ground_truth(REPO_ROOT / "data" / "ground_truth" / "ground_truth.csv")
-    assert set(gt) == {f"S{i:02d}" for i in range(1, 20)}
-    assert sum(len(v) for v in gt.values()) == 127      # 69 (S01-S10) + 19 (S11-S13) + 15 (S14-S15) + 17 (S16-S18) + 7 (S19)
+    assert set(gt) == {f"S{i:02d}" for i in range(1, 21)}
+    assert sum(len(v) for v in gt.values()) == 131      # 69 (S01-S10) + 19 (S11-S13) + 15 (S14-S15) + 17 (S16-S18) + 7 (S19) + 4 (S20)

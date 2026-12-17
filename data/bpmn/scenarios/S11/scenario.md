@@ -1,6 +1,6 @@
 # S11: Record a reason code on adjustment movements
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** SKIP-U (update of the single-activity branch that the "Zero" path can skip)
 - **Process:** Inventory Adjustment (`l2-inventory-adjustment.bpmn`)
 - **Change type:** rename and document a task

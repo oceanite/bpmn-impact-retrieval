@@ -1,6 +1,6 @@
 # S19: Quality inspection on goods receipt (accepted and/or rejected quantity)
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** OR-I (a task inserted right after an inclusive split; the activity "Receive goods"
   separates that split from the nearest exclusive split, so it is a plain OR, not NP-OR)
 - **Process:** Procure-to-Pay (`l2-procure-to-pay.bpmn`)

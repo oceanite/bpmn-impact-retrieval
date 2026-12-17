@@ -1,6 +1,6 @@
 # S18: Confirm and deliver an approved order in parallel
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** NP-AND-U (the parallel split follows the exclusive split "Order approved?"
   directly, the stacked XOR/AND case that needs an invisible non-prime task)
 - **Process:** Order-to-Cash (`l2-order-to-cash.bpmn`)

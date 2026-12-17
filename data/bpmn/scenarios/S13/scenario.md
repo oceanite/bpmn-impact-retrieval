@@ -1,6 +1,6 @@
 # S13: No partial customer payments
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** REDO-D (the "Balance remains" loop back to "Await customer payment" is deleted)
 - **Process:** Order-to-Cash (`l2-order-to-cash.bpmn`)
 - **Change type:** remove a loop-back sequence flow, document a task

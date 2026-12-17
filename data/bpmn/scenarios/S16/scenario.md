@@ -1,6 +1,6 @@
 # S16: Invitation for a registered e-mail becomes a password reset
 
-- **Split:** struct (structural-coverage split, added 2026-12-17; answer key **proposed, to be verified by the team**)
+- **Split:** struct (structural-coverage split, added 2026-12-17; answer key verified by the team against the code on 2026-12-17)
 - **Structure:** SWI-I (a new path from a split in the invitation branch to a merge in the
   password-reset branch of `GW-AUTH-REQUEST-TYPE`)
 - **Process:** Access lifecycle (`l2-access-lifecycle.bpmn`)
