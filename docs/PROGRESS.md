@@ -122,51 +122,7 @@ karena itu baris "This work" di Table 1 tercentang 9/9 (NP-AND dan NP-OR digabun
   SWI-I, XOR-I, SEQ-I, dan SEQ-U. Di Table 4 hanya label utamanya yang ditulis.
 - Daftar lengkap skenario per label: `python experiments/coverage.py`.
 
-### Cara membaca Table 4 di paper ("Change Scenarios, Structural Change Category and Answer-Key Size")
 
-Table 4 adalah **daftar soal ujian** untuk sistem. Setiap baris adalah satu skenario: satu pasangan model BPMN
-lama dan baru yang menggambarkan satu perubahan proses bisnis. Untuk setiap skenario, tim sudah menentukan
-lebih dulu file dan fungsi Simple-ERP mana yang harus diubah. Itulah kunci jawabannya. Sistem lalu diminta
-menebak file dan fungsi itu hanya dari dua model BPMN, dan tebakannya dicocokkan dengan kunci jawaban.
-
-**Arti tiap kolom**
-
-| Kolom | Artinya | Contoh |
-|---|---|---|
-| ID | Nomor skenario | S06 |
-| Change | Perubahan proses bisnis dalam satu kalimat | "Approve goods receipt before posting": penerimaan barang harus disetujui dulu sebelum masuk stok |
-| Process | Model BPMN yang diubah | P2P = procure-to-pay (pembelian), O2C = order-to-cash (penjualan), INV = penyesuaian stok, ACC = siklus akun pengguna |
-| Structure | Jenis perubahan struktur, diberi otomatis oleh classifier | SEQ-I = task disisipkan di alur berurutan |
-| Rows | Jumlah entri kunci jawaban, yaitu pasangan (file, fungsi) yang harus diubah | 10 = ada 10 fungsi/file di Simple-ERP yang terdampak |
-
-**Cara membaca kolom Structure.** Labelnya selalu `KATEGORI-JENIS`:
-
-- **Kategori** = di bagian alur mana perubahan terjadi (SEQ, XOR, AND, OR, NFC, SKIP, REDO, SWI, NP-AND,
-  NP-OR). Arti tiap kategori ada di subbagian "Label jenis perubahan struktur" di atas.
-- **Jenis** = I (ditambah), U (diubah), atau D (dihapus).
-
-Contoh: **XOR-D** di S03 berarti sebuah aktivitas di cabang pilihan dihapus (langkah konfirmasi sales order).
-**REDO-D** di S13 berarti jalur loop dihapus (pembayaran sebagian tidak boleh lagi, jadi tidak ada putaran
-kembali ke "tunggu pembayaran"). Kalau satu skenario punya lebih dari satu perubahan, labelnya bisa ganda,
-misalnya S10 **SEQ/XOR-U**.
-
-**Tiga kelompok baris (dipisahkan garis di tabel)**
-
-| Baris | Kelompok | Gunanya |
-|---|---|---|
-| S01–S06 | Development set (50 entri) | Dipakai untuk semua eksperimen dan memilih parameter |
-| S07–S10 | Test set (19 entri) | Dibekukan sejak awal, dijalankan sekali di akhir untuk mengukur hasil yang jujur |
-| S11–S20 | Set struktural (62 entri) | Ditambahkan supaya setiap kategori struktur punya minimal satu skenario; tidak dipakai untuk tuning |
-
-**Hubungan dengan tabel lain**
-
-- Kolom Structure di Table 4 adalah bukti untuk tanda ✓ di baris "This work" pada **Table 1**: sebuah kolom
-  hanya dicentang kalau ada skenario dengan kategori itu di Table 4.
-- **Table 8** merata-ratakan hasil per kategori untuk skenario dev (S01–S06).
-- **Table 9** menampilkan hasil tiap skenario S11–S20.
-- **Table 10** menampilkan hasil test set S07–S10.
-- Kolom Rows menentukan batas nilai yang mungkin. Contohnya S12 hanya punya 2 entri di satu file, jadi di
-  top-5 paling banyak 1 dari 5 hasil yang benar, dan F1@5 level file paling tinggi 0.333.
 
 ## 5. Hasil utama (F1@5, level file)
 
