@@ -1,10 +1,5 @@
 # BPMN Change Impact Retrieval: Progress Sejauh Ini
 
-**Kelompok:** 9
-**Tanggal:** 17 Desember 2026
-**Status:** pipeline, website, evaluasi dev/test/struktural, dan paper sudah lengkap. Sisa pekerjaan:
-Acknowledgment (nama PIC) dan satu sitasi.
-
 ---
 
 ## 1. Ringkasan
@@ -86,6 +81,49 @@ gateway paralel/inklusif sebagai bagian dari perubahan bisnis, karena model asli
 
 ---
 
+### Label jenis perubahan struktur
+
+Setiap perubahan di BPMN diberi label otomatis oleh sistem (`src/impact_retrieval/bpmn/structure.py`) dengan
+membaca bentuk alur di sekitarnya. Labelnya selalu `KATEGORI-JENIS`. Label ini **tidak dipakai untuk mencari**;
+gunanya untuk melaporkan hasil per jenis perubahan (Table 8 dan 9) dan sebagai bukti tanda ✓ di Table 1.
+
+**Jenis: apa yang dilakukan terhadap aktivitasnya**
+
+| Kode | Arti |
+|---|---|
+| I | Insert: aktivitas **ditambah** |
+| U | Update: aktivitas **diubah** (nama, dokumentasi, pelaku, kondisi, dan sebagainya) |
+| D | Delete: aktivitas **dihapus** |
+
+**Kategori: di bagian alur mana perubahan terjadi** (mengikuti tabel jenis perubahan dari dosen)
+
+| Kategori | Arti sederhana | Contoh di data kita |
+|---|---|---|
+| SEQ | Alur lurus biasa, langkah demi langkah | S06: langkah persetujuan disisipkan (SEQ-I) |
+| XOR | Cabang **pilihan**: hanya satu jalan yang diambil | S03: langkah konfirmasi di cabang pilihan dihapus (XOR-D) |
+| AND | Cabang **paralel**: semua jalan dikerjakan bersamaan | S17: invoice supplier dicatat paralel dengan penerimaan barang (AND-U) |
+| OR | Cabang **inklusif**: satu atau lebih jalan boleh diambil | S19: barang diterima dan/atau dikembalikan (OR-I) |
+| NFC | Pilihan yang **bergantung pada pilihan sebelumnya** (non-free choice) | S15: kirim sebagian hanya kalau customer tadi setuju backorder (NFC-U) |
+| SKIP | Cabang yang **bisa dilewati** | S12: jalur untuk melewati pencatatan stok dihapus (SKIP-D) |
+| REDO | Jalur yang **kembali ke langkah sebelumnya** (loop) | S13: putaran pembayaran sebagian dihapus (REDO-D) |
+| SWI | **Lompatan** dari satu cabang ke cabang lain (switch) | S16: undangan untuk email terdaftar dialihkan ke cabang reset password (SWI-I) |
+| NP-AND | Gateway paralel yang **langsung menempel** pada gateway pilihan | S18: setelah disetujui, konfirmasi dan pengiriman langsung paralel (NP-AND-U) |
+| NP-OR | Gateway inklusif yang **langsung menempel** pada gateway pilihan | S20: setelah ada selisih stok, catat penambahan dan/atau pengurangan (NP-OR-I/U) |
+
+NP singkatan dari *invisible non-prime task*: dua gateway menempel tanpa aktivitas di antaranya.
+
+**Berapa banyak labelnya?** 10 kategori × 3 jenis = **30 kemungkinan label**. Dari 30 itu, **18 sudah punya
+skenario** (lihat matriks cakupan di atas). Yang belum ada (12): AND-I, AND-D, OR-D, NFC-I, NFC-D, SKIP-I,
+REDO-I, SWI-U, SWI-D, NP-AND-I, NP-AND-D, NP-OR-D. Setiap **kategori** sudah punya minimal satu skenario,
+karena itu baris "This work" di Table 1 tercentang 9/9 (NP-AND dan NP-OR digabung dalam satu kolom NP).
+
+**Catatan**
+- Satu skenario bisa mendapat lebih dari satu label kalau perubahannya lebih dari satu. Contoh: S16 mendapat
+  SWI-I, XOR-I, SEQ-I, dan SEQ-U. Di Table 4 hanya label utamanya yang ditulis.
+- Daftar lengkap skenario per label: `python experiments/coverage.py`.
+
+
+
 ## 5. Hasil utama (F1@5, level file)
 
 | Metode | Dev (S01–S06) | Test (S07–S10) | Struktural (S11–S20) |
@@ -119,51 +157,8 @@ Rincian: `docs/results/ablation.md`, `docs/results/test_final.md`, `docs/results
 - **Catatan:** baris E lama di tabel ablation paper (sinonim menurunkan F1 ke 0.722) tidak bisa direproduksi
   dengan pipeline sekarang. Tabel sudah diperbarui dan diberi catatan.
 
----
 
-## 6. Paper (Overleaf, `group9_ieee_access.tex`)
-
-| Revisi | Status |
-|---|---|
-| Tidak ada kata sambung di awal kalimat | Selesai |
-| Evaluasi per tahap (tabel stage-wise) | Selesai |
-| Tabel research gap (5 paper + "This work" 9/9, definisi ✓ di catatan kaki) | Selesai |
-| Referensi maksimal 5 tahun (22 referensi, 2021–2026, metadata lengkap) | Selesai |
-| Skenario struktural S11–S20, klasifikasi struktur, bobot migrasi, status terverifikasi | Selesai |
-| Hasil test set (subbagian dan tabel sendiri) | Selesai |
-| Ablation per field, sinonim, analisis error | Selesai |
-| Abstract (247 kata) dan Conclusion (tanpa tanda Preliminary) | Selesai |
-| Acknowledgment | **TODO: butuh nama PIC** |
-| Sitasi taksonomi insert/update/delete | **Butuh sumber Tabel 3.10 dari dosen (2021+)** |
-
-Paper 10 halaman, compile tanpa error.
-
----
-
-## 7. Riwayat PR
-
-| PR | Isi |
-|---|---|
-| #9 | Evaluasi per tahap, ablation, LOSO, opsi `query.source`, diagram workflow |
-| #10 | Klasifikasi struktur, role `condition` dan `flow_context`, skenario S11–S13 |
-| #11 | Skenario S14–S19 (XOR-I, NFC, SWI, AND, NP-AND, OR), bobot file migrasi |
-| #12 | `coverage.py`, alat verifikasi ground truth, Cohen's kappa |
-| #13 | Penguncian `k1 = 0.5`, `b = 1.0` di config |
-| #14 | Evaluasi test set sekali jalan (S07–S10) |
-| #15 | Analisis minggu ke-14 (ablation field, sinonim, error) dan dokumen ini |
-| #16 | Skenario S20 (NP-OR), status ground truth terverifikasi, bobot migrasi disetujui |
-
----
-
-## 8. Repo
-
-- Semua pekerjaan sudah ada di `main` (merge terakhir: PR #16, `fcdb098`); 178 test lulus.
-- Branch yang sudah di-merge dan bisa dihapus: `feat/test-set-results`, `feat/scenario-np-or`.
-- Branch lama lain di GitHub (`docs/gt-review`, `docs/report-outline`, `feat/task-context`,
-  `feat/web-download`, `feat/web-ui-polish`) belum dicek dan sengaja tidak disentuh.
-- Formulir verifikasi `docs/verification/answer_key_review.csv` berisi 62 baris S11–S20, masih kosong.
-
-Script penting:
+## Script penting:
 
 | Perintah | Kegunaan |
 |---|---|
@@ -174,15 +169,4 @@ Script penting:
 | `python experiments/coverage.py --latex` | Matriks cakupan struktur dan baris ✓ |
 | `python experiments/verify_answer_key.py agree` | Kesepakatan dua penilai ground truth |
 
----
 
-## 9. Sisa pekerjaan
-
-Sudah diputuskan tim (17 Des 2026): ground truth S11–S20 diverifikasi terhadap kode, dan bobot file migrasi
-(×0.5) disetujui. Formulir `docs/verification/answer_key_review.csv` tidak diisi, jadi paper tidak melaporkan
-angka kesepakatan antar-penilai; Threats to Validity menyebutnya terbuka.
-
-1. **Acknowledgment** dengan nama PIC.
-2. **Sitasi** untuk taksonomi insert/update/delete (sumber Tabel 3.10 dari dosen, terbit 2021+).
-3. Opsional: isi formulir verifikasi agar persentase kesepakatan bisa dilaporkan; repo kedua dan baseline
-   semantik sebagai future work.
